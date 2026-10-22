@@ -30,6 +30,9 @@ import {
   Calculator,
   BarChart3,
   Zap,
+  AlertCircle,
+  ExternalLink,
+  Info,
 } from "lucide-react";
 
 // ─── Skeleton Components ─────────────────────────────────────────────────────
@@ -561,6 +564,20 @@ function PlayerInspector({ player }: { player: EnrichedPlayer }) {
   );
 }
 
+function extractTeamId(input: string): string | null {
+  if (!input) return null;
+  const str = input.trim();
+  const urlMatch = str.match(/entry\/(\d+)/i);
+  if (urlMatch && urlMatch[1] && urlMatch[1].length >= 1 && urlMatch[1].length <= 10) {
+    return urlMatch[1];
+  }
+  const digits = str.replace(/\D/g, "");
+  if (digits.length >= 1 && digits.length <= 10) {
+    return digits;
+  }
+  return null;
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function Home() {
@@ -575,32 +592,56 @@ export default function Home() {
   const [pricePredictions, setPricePredictions] = useState<PricePrediction[]>([]);
   const [rotationRisks, setRotationRisks] = useState<RotationRisk[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<EnrichedPlayer | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [squadNotice, setSquadNotice] = useState<string | null>(null);
 
   const fetchData = async (idToFetch: string) => {
-    if (!idToFetch.trim()) return;
+    const raw = idToFetch.trim();
+    if (!raw) return;
+
+    const parsedId = extractTeamId(raw);
+    if (!parsedId) {
+      setErrorMessage(
+        `"${raw}" does not appear to contain a numeric Team ID. If you entered a team name or link, please enter your numeric FPL Team ID (e.g. 320069 or /entry/320069/).`
+      );
+      setManager(null);
+      return;
+    }
+
     setLoading(true);
+    setErrorMessage(null);
+    setSquadNotice(null);
     try {
       // 1. Fetch Manager & Squad
-      const managerRes = await fetch(`/api/fpl/manager?id=${idToFetch}`);
+      const managerRes = await fetch(`/api/fpl/manager?id=${parsedId}`);
       const managerData = await managerRes.json();
       if (managerData.success) {
         setManager(managerData.manager);
-        setSquad(managerData.squad);
-        setHorizonPlans(managerData.horizonPlans);
-        if (managerData.squad.length > 0) {
+        setSquad(managerData.squad || []);
+        setHorizonPlans(managerData.horizonPlans || []);
+        if (managerData.squadNotice) {
+          setSquadNotice(managerData.squadNotice);
+        }
+        if (managerData.squad && managerData.squad.length > 0) {
           setSelectedPlayer(managerData.squad[0]);
         }
+      } else {
+        setManager(null);
+        setErrorMessage(
+          managerData.error || `Could not find FPL manager #${parsedId}. Please verify your Team ID.`
+        );
       }
 
       // 2. Fetch Bootstrap data (Prices & Pep Roulette)
       const bootRes = await fetch("/api/fpl/bootstrap");
       const bootData = await bootRes.json();
       if (bootData.success) {
-        setPricePredictions(bootData.pricePredictions);
-        setRotationRisks(bootData.rotationRisks);
+        setPricePredictions(bootData.pricePredictions || []);
+        setRotationRisks(bootData.rotationRisks || []);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Error fetching FPL data:", e);
+      setErrorMessage(e?.message || "Failed to connect to FPL servers. Please check your internet connection.");
     } finally {
       setLoading(false);
     }
@@ -610,8 +651,9 @@ export default function Home() {
     e.preventDefault();
     const id = inputValue.trim();
     if (!id) return;
-    setManagerId(id);
-    fetchData(id);
+    const cleanId = extractTeamId(id) || id;
+    setManagerId(cleanId);
+    fetchData(cleanId);
   };
 
   const handleExampleLoad = () => {
@@ -687,7 +729,8 @@ export default function Home() {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Enter Team ID…"
+                placeholder="Team ID or FPL link..."
+                title="Enter your numeric Team ID (e.g. 542192) or paste your FPL browser URL"
                 className="input-base pl-8 pr-3"
                 style={{ paddingLeft: "2rem" }}
               />
@@ -732,6 +775,92 @@ export default function Home() {
 
       {/* ── Main Content ────────────────────────────────────────────────── */}
       <main className="max-w-7xl mx-auto w-full px-4 lg:px-8 py-6 flex-1">
+        {/* Error notification banner */}
+        {errorMessage && (
+          <div
+            className="card p-5 mb-6 rounded-xl border border-red-500/30"
+            style={{
+              background: "linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(20, 20, 25, 0.95))",
+            }}
+          >
+            <div className="flex items-start gap-3.5">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                style={{
+                  background: "rgba(239, 68, 68, 0.15)",
+                  border: "1px solid rgba(239, 68, 68, 0.3)",
+                }}
+              >
+                <AlertCircle className="w-4.5 h-4.5 text-red-400" />
+              </div>
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-red-300">
+                    Team ID Lookup Notice
+                  </h3>
+                  <button
+                    onClick={() => setErrorMessage(null)}
+                    className="text-xs text-[var(--text-muted)] hover:text-white transition-colors"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  {errorMessage}
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-2 sm:gap-3">
+                  <span className="text-xs text-[var(--text-muted)]">Try verified live teams:</span>
+                  <button
+                    onClick={() => {
+                      setInputValue("542192");
+                      setManagerId("542192");
+                      fetchData("542192");
+                    }}
+                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--green)] hover:border-[var(--green)] transition-colors"
+                  >
+                    #542192 (Omar Saadi)
+                  </button>
+                  <button
+                    onClick={() => {
+                      setInputValue("320069");
+                      setManagerId("320069");
+                      fetchData("320069");
+                    }}
+                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--cyan)] hover:border-[var(--cyan)] transition-colors"
+                  >
+                    #320069 (Snickerpippets FC)
+                  </button>
+                  <a
+                    href="https://fantasy.premierleague.com/points"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-white underline ml-auto"
+                  >
+                    Official FPL Website <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Squad notice banner (e.g. pending first deadline) */}
+        {squadNotice && (
+          <div
+            className="card p-4 mb-5 rounded-xl border border-amber-500/30"
+            style={{
+              background: "linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(20, 20, 25, 0.95))",
+            }}
+          >
+            <div className="flex items-start gap-3">
+              <Info className="w-4.5 h-4.5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="flex-1 text-xs text-amber-200/90 leading-relaxed">
+                {squadNotice}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Loading skeleton */}
         {loading && <SkeletonMainContent />}
 
@@ -741,27 +870,46 @@ export default function Home() {
         )}
 
         {/* No manager loaded yet but ID was set (loading finished, no data) */}
-        {!loading && managerId && !manager && (
-          <div className="flex flex-col items-center justify-center py-24 gap-3">
+        {!loading && managerId && !manager && !errorMessage && (
+          <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center"
+              className="w-14 h-14 rounded-2xl flex items-center justify-center"
               style={{
                 background: "rgba(251,191,36,0.08)",
                 border: "1px solid rgba(251,191,36,0.2)",
               }}
             >
-              <Award className="w-6 h-6" style={{ color: "var(--amber)" }} />
+              <Award className="w-7 h-7" style={{ color: "var(--amber)" }} />
             </div>
-            <p className="text-subheading" style={{ color: "var(--text-primary)" }}>
-              Manager not found
-            </p>
-            <p className="text-caption text-center max-w-xs" style={{ color: "var(--text-secondary)" }}>
-              We couldn't find a manager with Team ID{" "}
-              <span className="font-mono-num" style={{ color: "var(--cyan)" }}>
-                {managerId}
-              </span>
-              . Please double-check and try again.
-            </p>
+            <div className="space-y-1.5 max-w-md">
+              <p className="text-subheading font-semibold" style={{ color: "var(--text-primary)" }}>
+                Manager #{managerId} not found
+              </p>
+              <p className="text-caption" style={{ color: "var(--text-secondary)" }}>
+                FPL reassigns team IDs every season. Make sure this ID is for the active 2025/26 season. You can paste your entire browser URL (e.g. <code className="font-mono text-[var(--cyan)]">fantasy.premierleague.com/entry/12345/</code>) and we will automatically parse it.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                onClick={handleExampleLoad}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold"
+                style={{
+                  background: "rgba(0,255,135,0.1)",
+                  border: "1px solid rgba(0,255,135,0.3)",
+                  color: "var(--green)",
+                }}
+              >
+                Load verified team (#542192)
+              </button>
+              <a
+                href="https://fantasy.premierleague.com/points"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-white"
+              >
+                Go to fantasy.premierleague.com <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         )}
 
