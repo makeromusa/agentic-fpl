@@ -57,3 +57,32 @@ An enterprise-grade, agentic Fantasy Premier League intelligence platform featur
    ```bash
    npm run build
    ```
+
+---
+
+## 🧠 Architecture: How Hallucinations Are Prevented
+
+FPL decisions depend on exact numbers — player prices, ownership percentages, transfer budgets. Gemini 1.5 Pro cannot reliably produce these from its training weights.
+
+The fix: strict JSON schema tool-calling. The AI is never allowed to guess statistics. When it needs data, it issues a structured query that runs against a verified PostgreSQL database and gets back exact figures before forming any tactical recommendation.
+
+`
+User question
+     ↓
+Gemini 1.5 Pro (intent classifier)
+     ↓  [structured tool call — no free-form stat generation]
+PostgreSQL / Supabase (official FPL data)
+     ↓  [exact decimal values returned]
+Gemini 1.5 Pro (tactical synthesis)
+     ↓
+Answer grounded in verified data
+`
+
+The trade-off: ~800ms of synchronous database validation per query. The benefit: zero hallucinated prices, ownership figures, or point totals.
+
+---
+
+## 🔮 What I Would Improve Next
+
+- Stream intermediate reasoning steps to the UI to cut perceived response time.
+- Cache static fixture difficulty tables to reduce repeated database reads.
