@@ -27,7 +27,7 @@ export default function Pitch({ squad, onSelectPlayer, selectedPlayerId }: Pitch
       <div className="w-full flex justify-between items-center px-4 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-t-2xl text-xs">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-[var(--text-primary)]">Formation</span>
-          <span className="font-mono-num font-bold text-[#00ff87] bg-[#00ff87]/10 px-2 py-0.5 rounded-full border border-[#00ff87]/20">
+          <span className="font-mono-num font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
             {formation}
           </span>
         </div>
@@ -209,25 +209,25 @@ function PlayerCard({
 
       {/* Team Shirt Roundel */}
       <div
-        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${posBadgeColor} flex items-center justify-center shadow-md font-bold text-[11px] text-white border border-white/20 transition-all ${
-          isSelected ? "ring-2 ring-[#00ff87] ring-offset-2 ring-offset-[#0a2316]" : ""
-        } ${isBench ? "opacity-85" : ""}`}
+        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${posBadgeColor} flex items-center justify-center shadow-md font-bold text-[11px] text-white border border-white/25 transition-all ${
+          isSelected ? "ring-2 ring-white ring-offset-2 ring-offset-[#0a2316]" : ""
+        } ${isBench ? "opacity-90" : ""}`}
       >
         {player.team_short || "PL"}
       </div>
 
       {/* Player Label Card */}
       <div
-        className={`mt-1.5 w-20 sm:w-22 bg-[var(--bg-elevated)]/95 backdrop-blur-sm border rounded-lg shadow-lg overflow-hidden text-center transition-colors ${
-          isSelected ? "border-[#00ff87]" : "border-[var(--border-subtle)] group-hover:border-[var(--border-default)]"
+        className={`mt-1.5 w-20 sm:w-24 bg-white border rounded-lg shadow-md overflow-hidden text-center transition-colors ${
+          isSelected ? "border-[#37003c] ring-2 ring-[#37003c]/30" : "border-slate-200 group-hover:border-slate-300"
         }`}
       >
-        <div className="px-1 py-0.5 text-[11px] font-semibold text-[var(--text-primary)] truncate">
+        <div className="px-1.5 py-0.5 text-[11px] font-bold text-slate-900 truncate bg-white">
           {player.web_name}
         </div>
-        <div className="bg-[var(--bg-surface)] px-1 py-0.5 flex justify-between items-center text-[10px] font-mono-num border-t border-[var(--border-subtle)]">
-          <span className="text-[var(--text-muted)] text-[9px]">£{cost}m</span>
-          <span className="text-[#00ff87] font-semibold">{player.total_points}pts</span>
+        <div className="bg-slate-50 px-1.5 py-0.5 flex justify-between items-center text-[10px] font-mono-num border-t border-slate-200">
+          <span className="text-slate-600 text-[9px]">£{cost}m</span>
+          <span className="text-emerald-700 font-bold">{player.total_points}pts</span>
         </div>
       </div>
     </button>
