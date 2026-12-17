@@ -140,7 +140,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
           >
             {squad.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.web_name} ({p.team_short}) — £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
+                {p.web_name} ({p.team_short}) - £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
               </option>
             ))}
           </select>
@@ -189,7 +189,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
             <option value={0}>-- Select a Transfer Target --</option>
             {filteredBuyPool.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.web_name} ({p.team_short}) — £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
+                {p.web_name} ({p.team_short}) - £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
               </option>
             ))}
           </select>
@@ -223,7 +223,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
             £{(newBankTenths / 10).toFixed(1)}m
           </div>
           <div className="text-[9px] text-[var(--text-muted)]">
-            {isAffordable ? "✅ Transfer budget valid" : "❌ Insufficient funds"}
+            {isAffordable ? "Transfer budget valid" : "Insufficient funds"}
           </div>
         </div>
 
@@ -244,7 +244,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
               netPtsGain >= 0 ? "text-[#00ff87]" : "text-rose-400"
             }`}
           >
-            {buyPlayer ? (netPtsGain >= 0 ? `+${netPtsGain} pts` : `${netPtsGain} pts`) : "—"}
+            {buyPlayer ? (netPtsGain >= 0 ? `+${netPtsGain} pts` : `${netPtsGain} pts`) : "-"}
           </div>
           <div className="text-[9px] text-[var(--text-muted)]">Net expected returns</div>
         </div>
@@ -253,7 +253,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
           <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">RMT Squad Rating</div>
           <div className="text-base font-bold font-mono text-purple-300 mt-1">{finalRmt}/100</div>
           <div className="text-[9px] text-[var(--text-muted)]">
-            {finalRmt >= 80 ? "⭐ Elite squad balance" : "Solid competitive structure"}
+            {finalRmt >= 80 ? "Elite squad balance" : "Solid competitive structure"}
           </div>
         </div>
       </div>
@@ -275,7 +275,7 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
 
           <div className="text-xs space-y-1">
             <div className="font-bold text-white">
-              Tactical Evaluation: {sellPlayer?.web_name} ➔ {buyPlayer.web_name}
+              Tactical Evaluation: {sellPlayer?.web_name} to {buyPlayer.web_name}
             </div>
             <p className="text-[var(--text-secondary)] leading-relaxed">
               {!isAffordable

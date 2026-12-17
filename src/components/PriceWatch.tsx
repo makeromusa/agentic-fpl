@@ -128,7 +128,7 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
         <div className="text-xs space-y-1">
           <div className="font-bold text-white">Transfer Timing Verdict</div>
           <p className="text-[var(--text-muted)] leading-relaxed">
-            If your target player has reached <strong className="text-white">95%+ velocity</strong> and your bank balance is tight (£0.0m–£0.1m in reserve), make your transfer before midnight to avoid being priced out. Otherwise, wait until Friday press conferences for injury confirmations.
+            If your target player has reached <strong className="text-white">95%+ velocity</strong> and your bank balance is tight (£0.0m-£0.1m in reserve), make your transfer before midnight to avoid being priced out. Otherwise, wait until Friday press conferences for injury confirmations.
           </p>
         </div>
       </div>

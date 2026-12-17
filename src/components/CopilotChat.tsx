@@ -29,7 +29,7 @@ export default function CopilotChat({ squad, manager }: ChatProps) {
   const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; powered_by?: string }[]>([
     {
       role: 'assistant',
-      text: `Hello ${managerName}! I'm your FPL AI Copilot — ask me anything about your squad, transfers, captaincy, chips, differentials, or any FPL strategy question. I'm here to help you climb the ranks.`,
+      text: `Hello ${managerName}! I'm your FPL AI Copilot. Ask me anything about your squad, transfers, captaincy, chips, differentials, or any FPL strategy question.`,
     },
   ]);
 
@@ -41,7 +41,7 @@ export default function CopilotChat({ squad, manager }: ChatProps) {
       setMessages([
         {
           role: 'assistant',
-          text: `Welcome back, ${manager.player_first_name || manager.name}! Your squad is loaded. I can see all 15 players. Ask me anything — captaincy, transfers, chip timing, or any FPL question.`,
+          text: `Welcome back, ${manager.player_first_name || manager.name}! Your squad is loaded and I can see all 15 players. Ask me about captaincy, transfers, chip timing, or any FPL question.`,
         },
       ]);
     }

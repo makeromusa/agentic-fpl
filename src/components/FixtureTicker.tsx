@@ -91,7 +91,7 @@ export default function FixtureTicker() {
             </div>
             <div>
               <h3 className="text-base font-bold text-[var(--text-primary)]">
-                5-Gameweek Fixture Swing Matrix (GW{windowInfo.from}–GW{windowInfo.to})
+                5-Gameweek Fixture Swing Matrix (GW{windowInfo.from}-GW{windowInfo.to})
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
                 Dynamic FDR heatmap &amp; multi-gameweek transfer window detector

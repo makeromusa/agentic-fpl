@@ -1,60 +1,51 @@
-# ⚽ Agentic FPL Manager
+# Agentic FPL
 
-An enterprise-grade, agentic Fantasy Premier League intelligence platform featuring game-theory mini-league optimization, a 5-gameweek trajectory engine, an interactive visual pitch, and a conversational AI tactical copilot.
+A Fantasy Premier League analytics and squad planning web application built with Next.js 15, TypeScript, Tailwind CSS, Supabase, and Google Gemini.
 
----
+## Features
 
-## 🌟 Key Features
+- **Interactive Pitch View**: Displays your active Starting XI and bench with automatic formation detection, captaincy badges, injury flags, and a per-player stats inspector.
+- **Mini-League Rival Spy**: Loads live mini-league standings, tracks rival captain picks and active chips, and opens a squad comparison modal highlighting threat differentials.
+- **Live Matchday Radar**: Tracks live gameweek points, Bonus Points System (BPS) leaders, and projected auto-substitutions.
+- **Transfer Sandbox & RMT**: Simulates transfers with live budget checks, points-hit calculations, 3-GW projected point deltas, and squad balance ratings.
+- **5-Gameweek Fixture Heatmap**: Visualizes Fixture Difficulty Ratings (FDR) across all 20 Premier League clubs for upcoming gameweeks.
+- **Horizon Planner & Market Watch**: Outlines multi-week transfer plans alongside price-change velocity predictions and rotation risk estimates.
+- **AI Copilot**: Answers squad, captaincy, comparison, and chip-timing questions using Google Gemini with a built-in 7-factor tactical fallback engine.
 
-1. **Interactive Football Pitch View:**
-   - Real-time Starting XI with dynamic formation detection (3-5-2, 4-3-3, 3-4-3).
-   - Visual substitutes bench with injury alerts and captaincy/vice-captaincy badges.
-   - Selected player statistical inspector (Form, ICT index, total points, cost).
+## Tech Stack
 
-2. **Mini-League "Rival Spy" & Game-Theory Engine:**
-   - Tracks rival squads and calculates Effective Ownership (EO).
-   - Dynamic game-theory advice: Differential captaincy recommendations to catch up to league leaders.
+- **Framework**: Next.js 15 (App Router), React 19, TypeScript
+- **Styling**: Tailwind CSS, Lucide Icons
+- **Database & Auth**: Supabase (PostgreSQL)
+- **AI**: Google Gemini (`@google/genai`)
+- **Deployment**: Vercel
 
-3. **5-Gameweek Horizon Planner:**
-   - Multi-week transfer roadmap evaluating rolling free transfers vs taking point hits.
-   - Strategic Chip recommendations (Wildcard, Free Hit, Bench Boost, Triple Captain).
+## Environment Variables
 
-4. **Midnight Price Change Predictor & Market Watch:**
-   - Predicts players approaching the ±100% net transfer threshold ahead of the official 1:30 AM price adjustments.
+Create a `.env.local` file in the project root with:
 
-5. **"Pep Roulette" & Press Conference Rotation Decoder:**
-   - Rotation risk percentages computed from minutes played, tactical substitution patterns, and press conference quotes.
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+GEMINI_API_KEY=your_gemini_api_key
+```
 
-6. **AI Tactical Copilot:**
-   - Natural language assistant answering complex squad questions, transfer viability, and differential analysis.
+## Local Development
 
----
-
-## 🚀 Tech Stack
-
-- **Frontend & API:** Next.js 15 (App Router), React 19, TypeScript
-- **Styling:** Tailwind CSS (Official Premier League / FPL color tokens), Lucide Icons
-- **Database & Auth:** PostgreSQL (Supabase / Local PostgreSQL)
-- **AI Engine:** Google Gemini with tool calling & structured JSON reasoning
-- **Deployment:** Vercel + GitHub Actions
-
----
-
-## 🛠️ Local Development
-
-1. **Install dependencies:**
+1. Install dependencies:
    ```bash
    npm install
    ```
 
-2. **Start the local dev server:**
+2. Start the development server:
    ```bash
    npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-3. **Build for production:**
+3. Run type-checking and production build:
    ```bash
+   npx tsc --noEmit
    npm run build
    ```
 
