@@ -172,7 +172,7 @@ export async function queryGemini(
   if (!apiKey || apiKey.trim() === "") return null;
   const trimmedKey = apiKey.trim();
 
-  for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.5-flash"]) {
     try {
       const { GoogleGenAI } = await import("@google/genai");
       const ai = new GoogleGenAI({ apiKey: trimmedKey });
