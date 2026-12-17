@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Bot, Send, Sparkles, User, Loader2, Zap } from 'lucide-react';
 import { EnrichedPlayer } from '@/lib/types';
 
@@ -82,13 +82,48 @@ export default function CopilotChat({ squad, manager }: ChatProps) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
-  const quickPrompts = [
-    'Who should I captain for next GW?',
-    'Should I buy Cherki or Rogers?',
-    'Find top budget differentials under £7.0m',
-    'Suggest my best transfer upgrade',
-    'When should I deploy my Wildcard?',
-  ];
+  const quickPrompts = useMemo(() => {
+    if (!squad || squad.length === 0) {
+      return [
+        'Who is the best captain for next GW?',
+        'Find top differentials under £7.0m',
+        'Which teams have the best 5-GW fixtures?',
+        'When should I deploy my Wildcard?',
+      ];
+    }
+
+    const prompts: string[] = [];
+    const flagged = squad.find(
+      (p) => p.status !== 'a' || (p.chance_of_playing_next_round !== null && p.chance_of_playing_next_round < 100)
+    );
+    const attackers = [...squad]
+      .filter((p) => p.element_type >= 3 && p.status === 'a')
+      .sort((a, b) => (b.xp_next ?? parseFloat(b.form || '0')) - (a.xp_next ?? parseFloat(a.form || '0')));
+
+    if (attackers.length >= 2) {
+      prompts.push(`Captain ${attackers[0].web_name} or ${attackers[1].web_name} next GW?`);
+    } else {
+      prompts.push('Who should I captain for next GW?');
+    }
+
+    if (flagged) {
+      prompts.push(`Latest injury news on ${flagged.web_name} - sell or hold?`);
+    }
+
+    const bankStr = ((manager?.last_deadline_bank ?? 0) / 10).toFixed(1);
+    const ft = manager?.free_transfers ?? 1;
+    prompts.push(`Best upgrade with ${ft} FT and £${bankStr}m in bank?`);
+
+    const lowestXp = [...squad]
+      .filter((p) => p.element_type !== 1)
+      .sort((a, b) => (a.xp_5gw ?? 0) - (b.xp_5gw ?? 0))[0];
+    if (lowestXp && (!flagged || lowestXp.id !== flagged.id)) {
+      prompts.push(`Who should replace ${lowestXp.web_name} over the next 5 GWs?`);
+    }
+
+    prompts.push('Who are the biggest threats in my mini-league?');
+    return prompts.slice(0, 4);
+  }, [squad, manager?.last_deadline_bank, manager?.free_transfers]);
 
   const handleSend = async (textToSend?: string) => {
     const text = textToSend || input.trim();

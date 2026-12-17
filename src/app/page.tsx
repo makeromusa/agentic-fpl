@@ -545,15 +545,35 @@ export default function Home() {
       </main>
 
       <footer
-        className="border-t py-4 px-4 text-center"
+        className="border-t py-6 px-4 lg:px-8 mt-8"
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-surface)",
         }}
       >
-        <p className="text-caption" style={{ color: "var(--text-muted)" }}>
-          Agentic FPL Intelligence Platform &nbsp;·&nbsp; Built with Next.js 15, Supabase &amp; Google Gemini
-        </p>
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[var(--text-primary)]">Agentic FPL</span>
+            <span>·</span>
+            <span>&copy; {new Date().getFullYear()} All rights reserved.</span>
+          </div>
+          <div className="text-center sm:text-left">
+            Independent Fantasy Premier League analytics tool. Not affiliated with the Premier League.
+          </div>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://fantasy.premierleague.com"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--text-primary)] transition-colors"
+            >
+              Official FPL
+            </a>
+            <a href="/auth" className="hover:text-[var(--text-primary)] transition-colors">
+              Account
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );
