@@ -1,6 +1,7 @@
 import { EnrichedPlayer, FPLPlayer, FPLTeam } from "./types";
 import { formatCost, getPositionLabel } from "./fpl-utils";
 import { buildTeamFixturesMap, fetchRawFixtures, projectPlayerHorizon } from "./solver";
+import { COPILOT_TOOL_DECLARATIONS, CopilotToolContext, executeCopilotTool } from "./copilot-tools";
 
 export interface UpcomingFixture {
   opponent: string;
@@ -230,12 +231,14 @@ CRITICAL RULES:
 }
 
 /**
- * Attempts to generate a response via Google Gemini (@google/genai, then legacy SDK fallback).
+ * Generates a response via Google Gemini with multi-step function calling
+ * so the AI can query any player, compare any two assets, simulate transfers, or inspect mini-leagues.
  */
 export async function queryGemini(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  toolContext?: CopilotToolContext
 ): Promise<string | null> {
   if (!apiKey || apiKey.trim() === "") return null;
   const trimmedKey = apiKey.trim();
@@ -244,11 +247,49 @@ export async function queryGemini(
     try {
       const { GoogleGenAI } = await import("@google/genai");
       const ai = new GoogleGenAI({ apiKey: trimmedKey });
-      const result = await ai.models.generateContent({
-        model,
-        contents: `${systemPrompt}\n\nManager Question: ${userPrompt}`,
-      });
-      if (result.text) return result.text;
+
+      const contents: any[] = [
+        { role: "user", parts: [{ text: `${systemPrompt}\n\nManager Question: ${userPrompt}` }] },
+      ];
+
+      for (let round = 0; round < 3; round++) {
+        const result = await ai.models.generateContent({
+          model,
+          contents,
+          config: toolContext
+            ? { tools: [{ functionDeclarations: COPILOT_TOOL_DECLARATIONS }] }
+            : undefined,
+        });
+
+        const calls = result.functionCalls;
+        if (calls && calls.length > 0 && toolContext) {
+          if (result.candidates?.[0]?.content) {
+            contents.push(result.candidates[0].content);
+          }
+
+          const responseParts = await Promise.all(
+            calls.map(async (call) => {
+              const output = await executeCopilotTool(
+                call.name || "",
+                (call.args as Record<string, any>) || {},
+                toolContext
+              );
+              return {
+                functionResponse: {
+                  name: call.name,
+                  response: output,
+                },
+              };
+            })
+          );
+
+          contents.push({ role: "user", parts: responseParts });
+          continue;
+        }
+
+        if (result.text) return result.text;
+        break;
+      }
     } catch (err: any) {
       console.warn(`Gemini (${model}) failed:`, err?.message || err);
     }
