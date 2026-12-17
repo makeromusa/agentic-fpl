@@ -17,6 +17,7 @@ import { formatCost, getPositionLabel } from "@/lib/fpl-utils";
 interface TransferSimulatorProps {
   squad: EnrichedPlayer[];
   manager?: any;
+  onApplySquad?: (newSquad: EnrichedPlayer[], newBankTenths: number, remainingFt: number) => void;
 }
 
 interface QueuedMove {
@@ -38,7 +39,7 @@ function computeSquadRmt(squad: EnrichedPlayer[]): number {
   return Math.max(30, Math.min(99, Math.round(raw)));
 }
 
-export default function TransferSimulator({ squad, manager }: TransferSimulatorProps) {
+export default function TransferSimulator({ squad, manager, onApplySquad }: TransferSimulatorProps) {
   const [allPlayers, setAllPlayers] = useState<EnrichedPlayer[]>([]);
   const [loadingPool, setLoadingPool] = useState(true);
 
@@ -212,16 +213,33 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
 
       {queuedMoves.length > 0 && (
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#00d4ff]">
               Queued Transfers ({queuedMoves.length})
             </span>
-            <button
-              onClick={handleReset}
-              className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-white"
-            >
-              <RotateCcw className="w-3 h-3" /> Reset
-            </button>
+            <div className="flex items-center gap-3">
+              {onApplySquad && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const remainingFt = Math.max(0, freeTransfers - queuedMoves.length);
+                    onApplySquad(simulatedSquad, currentBankTenths, remainingFt);
+                    setQueuedMoves([]);
+                    setBuyPlayerId(0);
+                  }}
+                  disabled={currentBankTenths < 0}
+                  className="px-2.5 py-1 rounded-lg bg-[#00ff87] hover:bg-[#00e077] text-black text-[11px] font-semibold disabled:opacity-40"
+                >
+                  Save as Active Pre-Deadline Squad
+                </button>
+              )}
+              <button
+                onClick={handleReset}
+                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-white"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {queuedMoves.map((m, idx) => (

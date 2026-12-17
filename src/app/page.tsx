@@ -4,10 +4,12 @@ import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
   Award,
+  Camera,
   ExternalLink,
   Info,
   LogOut,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
   User,
@@ -23,6 +25,7 @@ import PlayerInspector from "@/components/PlayerInspector";
 import PriceWatch from "@/components/PriceWatch";
 import RivalSpy from "@/components/RivalSpy";
 import { SkeletonMainContent, SkeletonStatsBar } from "@/components/Skeletons";
+import SyncSquadModal from "@/components/SyncSquadModal";
 import TabBar, { TabId } from "@/components/TabBar";
 import TransferSimulator from "@/components/TransferSimulator";
 import WelcomeCard from "@/components/WelcomeCard";
@@ -44,6 +47,8 @@ export default function Home() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [squadNotice, setSquadNotice] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<{ displayName: string } | null>(null);
+  const [showSyncModal, setShowSyncModal] = useState(false);
+  const [preDeadlineSource, setPreDeadlineSource] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/auth")
@@ -81,14 +86,37 @@ export default function Home() {
       const managerData = await managerRes.json();
 
       if (managerData.success) {
-        setManager(managerData.manager);
-        setSquad(managerData.squad || []);
-        setHorizonPlans(managerData.horizonPlans || []);
+        const storageKey = `agentic_fpl_override_${managerData.manager.id}`;
+        let appliedOverride = false;
+        try {
+          const savedRaw = localStorage.getItem(storageKey);
+          if (savedRaw) {
+            const saved = JSON.parse(savedRaw);
+            if (Array.isArray(saved.squad) && saved.squad.length >= 11) {
+              setManager({ ...managerData.manager, ...(saved.managerUpdates || {}) });
+              setSquad(saved.squad);
+              setHorizonPlans(saved.horizonPlans || managerData.horizonPlans || []);
+              setPreDeadlineSource(saved.sourceLabel || "Saved Pre-Deadline Squad");
+              setSelectedPlayer(saved.squad[0]);
+              appliedOverride = true;
+            }
+          }
+        } catch {
+          // Ignore malformed localStorage
+        }
+
+        if (!appliedOverride) {
+          setManager(managerData.manager);
+          setSquad(managerData.squad || []);
+          setHorizonPlans(managerData.horizonPlans || []);
+          setPreDeadlineSource(null);
+          if (managerData.squad && managerData.squad.length > 0) {
+            setSelectedPlayer(managerData.squad[0]);
+          }
+        }
+
         if (managerData.squadNote || managerData.squadNotice) {
           setSquadNotice(managerData.squadNote || managerData.squadNotice);
-        }
-        if (managerData.squad && managerData.squad.length > 0) {
-          setSelectedPlayer(managerData.squad[0]);
         }
       } else {
         setManager(null);
@@ -363,36 +391,125 @@ export default function Home() {
         )}
 
         {hasManager && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 flex flex-col gap-5">
-              {activeTab === "pitch" && (
-                <>
-                  <Pitch
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs">
+                {preDeadlineSource ? (
+                  <span className="px-2 py-0.5 rounded-full bg-[#00ff87]/15 text-[#00ff87] border border-[#00ff87]/30 font-semibold">
+                    Active Pre-Deadline Squad ({preDeadlineSource})
+                  </span>
+                ) : (
+                  <span className="text-[var(--text-secondary)]">
+                    Showing last deadline public squad (GW{manager.current_event}). Made transfers for next GW?
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {preDeadlineSource && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem(`agentic_fpl_override_${manager.id}`);
+                      setPreDeadlineSource(null);
+                      fetchData(String(manager.id));
+                    }}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset to Public GW
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowSyncModal(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00ff87]/10 hover:bg-[#00ff87]/20 text-[#00ff87] border border-[#00ff87]/30"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  Sync Pre-Deadline Squad
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 flex flex-col gap-5">
+                {activeTab === "pitch" && (
+                  <>
+                    <Pitch
+                      squad={squad}
+                      selectedPlayerId={selectedPlayer?.id}
+                      onSelectPlayer={(p) => setSelectedPlayer(p)}
+                    />
+                    {selectedPlayer && <PlayerInspector player={selectedPlayer} />}
+                  </>
+                )}
+
+                {activeTab === "rivals" && <RivalSpy manager={manager} squad={squad} />}
+                {activeTab === "matchday" && <LiveMatchdayRadar squad={squad} manager={manager} />}
+                {activeTab === "simulator" && (
+                  <TransferSimulator
                     squad={squad}
-                    selectedPlayerId={selectedPlayer?.id}
-                    onSelectPlayer={(p) => setSelectedPlayer(p)}
+                    manager={manager}
+                    onApplySquad={(newSquad, newBankTenths, remainingFt) => {
+                      const updates = {
+                        last_deadline_bank: newBankTenths,
+                        free_transfers: remainingFt,
+                      };
+                      setSquad(newSquad);
+                      setManager((prev: any) => ({ ...prev, ...updates }));
+                      setPreDeadlineSource("Transfer Sandbox");
+                      localStorage.setItem(
+                        `agentic_fpl_override_${manager.id}`,
+                        JSON.stringify({
+                          squad: newSquad,
+                          horizonPlans,
+                          managerUpdates: updates,
+                          sourceLabel: "Transfer Sandbox",
+                        })
+                      );
+                      setActiveTab("pitch");
+                    }}
                   />
-                  {selectedPlayer && <PlayerInspector player={selectedPlayer} />}
-                </>
-              )}
+                )}
+                {activeTab === "fixtures" && <FixtureTicker />}
+                {activeTab === "horizon" && <HorizonPlanner plans={horizonPlans} />}
+                {activeTab === "market" && (
+                  <div className="space-y-5">
+                    <PriceWatch predictions={pricePredictions} />
+                    <PepRoulette risks={rotationRisks} />
+                  </div>
+                )}
+              </div>
 
-              {activeTab === "rivals" && <RivalSpy manager={manager} squad={squad} />}
-              {activeTab === "matchday" && <LiveMatchdayRadar squad={squad} manager={manager} />}
-              {activeTab === "simulator" && <TransferSimulator squad={squad} manager={manager} />}
-              {activeTab === "fixtures" && <FixtureTicker />}
-              {activeTab === "horizon" && <HorizonPlanner plans={horizonPlans} />}
-              {activeTab === "market" && (
-                <div className="space-y-5">
-                  <PriceWatch predictions={pricePredictions} />
-                  <PepRoulette risks={rotationRisks} />
-                </div>
-              )}
+              <div className="lg:col-span-5 sticky top-20">
+                <CopilotChat squad={squad} manager={manager} />
+              </div>
             </div>
+          </>
+        )}
 
-            <div className="lg:col-span-5 sticky top-20">
-              <CopilotChat squad={squad} manager={manager} />
-            </div>
-          </div>
+        {showSyncModal && manager && (
+          <SyncSquadModal
+            manager={manager}
+            currentSquad={squad}
+            onClose={() => setShowSyncModal(false)}
+            onSynced={({ squad: newSquad, horizonPlans: newPlans, managerUpdates, sourceLabel }) => {
+              setSquad(newSquad);
+              setHorizonPlans(newPlans);
+              if (managerUpdates) {
+                setManager((prev: any) => ({ ...prev, ...managerUpdates }));
+              }
+              if (newSquad.length > 0) setSelectedPlayer(newSquad[0]);
+              setPreDeadlineSource(sourceLabel);
+              localStorage.setItem(
+                `agentic_fpl_override_${manager.id}`,
+                JSON.stringify({
+                  squad: newSquad,
+                  horizonPlans: newPlans,
+                  managerUpdates,
+                  sourceLabel,
+                })
+              );
+            }}
+          />
         )}
       </main>
 

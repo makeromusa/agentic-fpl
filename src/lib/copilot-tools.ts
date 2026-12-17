@@ -92,6 +92,22 @@ export const COPILOT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       },
     },
   },
+  {
+    name: "search_team_news",
+    description:
+      "Search the live web for latest Premier League injury updates, manager press conference quotes, predicted lineups, and FPL team news.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description:
+            "Search query (e.g. 'Van Hecke injury update Premier League', 'Arsenal predicted lineup team news').",
+        },
+      },
+      required: ["query"],
+    },
+  },
 ];
 
 function summarizePlayer(
@@ -271,6 +287,33 @@ export async function executeCopilotTool(
       };
     } catch (e: any) {
       return { error: e?.message || "Failed to fetch mini-league standings" };
+    }
+  }
+
+  if (name === "search_team_news") {
+    const query = String(args.query || "").trim();
+    if (!query) return { error: "Search query is required." };
+
+    try {
+      const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
+        `${query} Premier League FPL`
+      )}&hl=en-GB&gl=GB&ceid=GB:en`;
+      const res = await fetch(url, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        cache: "no-store",
+      });
+      if (!res.ok) return { error: `Web news search returned ${res.status}` };
+      const xml = await res.text();
+      const items = [...xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<pubDate>(.*?)<\/pubDate>[\s\S]*?<link>(.*?)<\/link>[\s\S]*?<\/item>/g)]
+        .slice(0, 6)
+        .map((m) => ({
+          headline: m[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim(),
+          published: m[2].trim(),
+          url: m[3].trim(),
+        }));
+      return { query, results: items };
+    } catch (e: any) {
+      return { error: e?.message || "Web search failed" };
     }
   }
 

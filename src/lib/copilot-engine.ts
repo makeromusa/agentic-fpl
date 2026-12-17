@@ -226,8 +226,9 @@ ${upgradeSuggestions.length > 0 ? upgradeSuggestions.join("\n") : "No squad load
 CRITICAL RULES:
 1. When the manager asks about transfers, signings, or upgrades ("should I sign anyone?"), ALWAYS give concrete SELL -> BUY recommendations from the PRE-COMPUTED AFFORDABLE TRANSFER OPTIONS above with exact costs, remaining bank, next 3 fixtures, and +xP over 5 GWs. If the best gain is under +3.0 xP and no starter is ruled out, explicitly recommend rolling the Free Transfer to bank 2 FTs.
 2. Base advice on the manager's loaded 15-player squad, selling prices, banked Free Transfers, 5-GW fixtures, and active Premier League players. Never claim a player is missing from the database unless you are certain.
-3. Base captaincy decisions on the 7 Tactical Pillars: Raw Ability & Threat (xG, xA, ICT), Current Form, Opponent FDR & Home/Away, Set-Piece/Penalty Role, Minutes Security, Effective Ownership (EO), and Ceiling vs Floor.
-4. Be direct, concise, and practical. Format output with clean bullet points ("- ") and **bold** text. Do not use emojis or long em-dashes.`;
+3. When asked about injuries, rotation, press conferences, or predicted lineups, call the search_team_news tool to pull live news headlines before answering.
+4. Base captaincy decisions on the 7 Tactical Pillars: Raw Ability & Threat (xG, xA, ICT), Current Form, Opponent FDR & Home/Away, Set-Piece/Penalty Role, Minutes Security, Effective Ownership (EO), and Ceiling vs Floor.
+5. Be direct, concise, and practical. Format output with clean bullet points ("- ") and **bold** text. Do not use emojis or long em-dashes.`;
 }
 
 /**
