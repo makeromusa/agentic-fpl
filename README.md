@@ -1,32 +1,55 @@
 # Agentic FPL
 
-A Fantasy Premier League analytics and squad planning web application built with Next.js 15, TypeScript, Tailwind CSS, Supabase, and Google Gemini.
+A Fantasy Premier League analytics, transfer planning, and squad intelligence web application built with Next.js 15, React 19, TypeScript, Tailwind CSS, Supabase, and Google Gemini.
 
 ## Features
 
-- **Interactive Pitch View**: Displays your active Starting XI and bench with automatic formation detection, captaincy badges, injury flags, and a per-player stats inspector.
-- **Mini-League Rival Spy**: Loads live mini-league standings, tracks rival captain picks and active chips, and opens a squad comparison modal highlighting threat differentials.
-- **Live Matchday Radar**: Tracks live gameweek points, Bonus Points System (BPS) leaders, and projected auto-substitutions.
-- **Transfer Sandbox & RMT**: Simulates transfers with live budget checks, points-hit calculations, 3-GW projected point deltas, and squad balance ratings.
-- **5-Gameweek Fixture Heatmap**: Visualizes Fixture Difficulty Ratings (FDR) across all 20 Premier League clubs for upcoming gameweeks.
-- **Horizon Planner & Market Watch**: Outlines multi-week transfer plans alongside price-change velocity predictions and rotation risk estimates.
-- **AI Copilot**: Answers squad, captaincy, comparison, and chip-timing questions using Google Gemini with a built-in 7-factor tactical fallback engine.
+- **Interactive Pitch & Player Inspector**: Displays your active Starting XI and bench with automatic formation detection, captaincy badges, injury flags, `xGI/90`, total minutes, 50% sell-on selling prices, `5-GW xP`, set-piece roles, and the next 5 fixtures with FDR badges.
+- **5-GW Expected Points (xP) & Horizon Planner**: Projects player points over the next 5 gameweeks using `xG/90`, `xA/90`, `xGC/90`, penalty duties, fixture difficulty, home/away advantage, Blank/Double GW counts, and minutes reliability to generate multi-week transfer and chip plans.
+- **Transfer Sandbox & RMT Optimizer**: Supports multi-transfer queues, `1-5` banked Free Transfers, automatic `-4` hit math, 50% selling-price budget checks, 3-players-per-club validation, 5-GW xP net delta, and a dynamic squad rating.
+- **Mini-League Rival Spy & Effective Ownership (EO)**: Loads live mini-league standings, computes Effective Ownership across the top 15 rivals (including captain multipliers), highlights high-EO threats, and inspects full rival squads.
+- **Live Matchday Radar**: Fetches live gameweek points, minutes played, and Bonus Points System (BPS) scores from the official FPL live feed with interactive DNP auto-sub simulation.
+- **AI Copilot with Function Calling**: Uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) with live tool declarations (`search_players`, `compare_players`, `simulate_transfer`, `inspect_mini_league`) plus a rule-based fallback engine.
+- **Display Name Authentication**: Quick registration and sign-in with Display Name and Password using `scrypt` hashing and signed `httpOnly` session cookies.
+
+## Architecture
+
+To prevent hallucinated player prices, ownership percentages, or fixture data, the AI Copilot uses structured function calling (`@google/genai`) backed by live FPL REST endpoints and the 5-GW xP solver:
+
+```text
+User Question
+  -> Gemini (gemini-3.5-flash-lite)
+  -> Function Calls (search_players / compare_players / simulate_transfer / inspect_mini_league)
+  -> Live FPL API + 5-GW xP & Pricing Engine
+  -> Grounded Tactical Response
+```
+
+## API Endpoints
+
+- `GET /api/fpl/manager?id={teamId}`: Loads manager profile, banked Free Transfers, 50% selling prices, 5-GW xP projections, and 4-GW transfer roadmap.
+- `GET /api/fpl/bootstrap`: Returns the full Premier League player pool with 5-GW xP projections, price-change velocity predictions, and minutes-based rotation risks.
+- `GET /api/fpl/league?id={leagueId}`: Returns mini-league standings and Effective Ownership (EO) breakdown.
+- `GET /api/fpl/rival-team?id={rivalId}&user_id={teamId}`: Compares a rival's squad and captaincy against yours.
+- `GET /api/fpl/live?event={gw}`: Fetches live gameweek points, minutes, and BPS.
+- `GET /api/fpl/fixtures`: Returns upcoming 5-GW fixtures and FDR ratings across all 20 clubs.
+- `POST /api/copilot`: Runs Gemini function calling with fallback to the 7-factor tactical engine.
+- `POST / GET / DELETE /api/auth`: Handles Display Name + Password sign-up, sign-in, session check, and sign-out.
 
 ## Tech Stack
 
 - **Framework**: Next.js 15 (App Router), React 19, TypeScript
 - **Styling**: Tailwind CSS, Lucide Icons
-- **Database & Auth**: Supabase (PostgreSQL)
+- **Database & Session**: Supabase (PostgreSQL) + `scrypt` / HMAC `httpOnly` cookies
 - **AI**: Google Gemini (`@google/genai`)
 - **Deployment**: Vercel
 
 ## Environment Variables
 
-Create a `.env.local` file in the project root with:
+Create a `.env.local` file in the project root:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
@@ -48,32 +71,3 @@ GEMINI_API_KEY=your_gemini_api_key
    npx tsc --noEmit
    npm run build
    ```
-
----
-
-## 🧠 Architecture: How Hallucinations Are Prevented
-
-FPL decisions depend on exact numbers — player prices, ownership percentages, transfer budgets. Gemini 1.5 Pro cannot reliably produce these from its training weights.
-
-The fix: strict JSON schema tool-calling. The AI is never allowed to guess statistics. When it needs data, it issues a structured query that runs against a verified PostgreSQL database and gets back exact figures before forming any tactical recommendation.
-
-`
-User question
-     ↓
-Gemini 1.5 Pro (intent classifier)
-     ↓  [structured tool call — no free-form stat generation]
-PostgreSQL / Supabase (official FPL data)
-     ↓  [exact decimal values returned]
-Gemini 1.5 Pro (tactical synthesis)
-     ↓
-Answer grounded in verified data
-`
-
-The trade-off: ~800ms of synchronous database validation per query. The benefit: zero hallucinated prices, ownership figures, or point totals.
-
----
-
-## 🔮 What I Would Improve Next
-
-- Stream intermediate reasoning steps to the UI to cut perceived response time.
-- Cache static fixture difficulty tables to reduce repeated database reads.
