@@ -9,16 +9,47 @@ interface ChatProps {
   manager: any;
 }
 
-function renderMarkdown(text: string) {
-  // Simple markdown: **bold**, newlines
-  const parts = text.split(/(\*\*[^*]+\*\*|\n)/);
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i} className="text-white font-semibold">{part.slice(2, -2)}</strong>;
     }
-    if (part === '\n') return <br key={i} />;
     return <span key={i}>{part}</span>;
   });
+}
+
+function renderMarkdown(text: string) {
+  const lines = text.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        if (line.startsWith('### ') || line.startsWith('## ')) {
+          const heading = line.replace(/^#{2,3}\s+/, '');
+          return (
+            <div key={idx} className="text-xs font-bold text-[#00ff87] pt-1">
+              {renderInlineBold(heading)}
+            </div>
+          );
+        }
+
+        if (line.startsWith('* ') || line.startsWith('- ')) {
+          const content = line.slice(2);
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-[#00ff87] mt-0.5 text-[10px]">•</span>
+              <span className="flex-1">{renderInlineBold(content)}</span>
+            </div>
+          );
+        }
+
+        return <div key={idx}>{renderInlineBold(line)}</div>;
+      })}
+    </div>
+  );
 }
 
 export default function CopilotChat({ squad, manager }: ChatProps) {

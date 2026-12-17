@@ -1,5 +1,6 @@
 import { EnrichedPlayer, FPLPlayer, FPLTeam } from "./types";
 import { formatCost, getPositionLabel } from "./fpl-utils";
+import { buildTeamFixturesMap, fetchRawFixtures, projectPlayerHorizon } from "./solver";
 
 export interface UpcomingFixture {
   opponent: string;
@@ -74,15 +75,78 @@ export async function fetchUpcomingFixtures(
 /**
  * Builds the system prompt with live squad, fixture, and form context for Gemini.
  */
-export function buildCopilotSystemPrompt(params: {
+export async function buildCopilotSystemPrompt(params: {
   manager: any;
   userSquad: EnrichedPlayer[];
   bootstrap: BootstrapSnapshot;
   fixtures: Map<number, UpcomingFixture>;
-}): string {
+}): Promise<string> {
   const { manager, userSquad, bootstrap, fixtures } = params;
   const currentEvent = bootstrap.currentEvent;
   const nextEvent = currentEvent + 1;
+  const bank = manager?.last_deadline_bank || 0;
+
+  const rawFixtures = await fetchRawFixtures();
+  const teamFixtures = buildTeamFixturesMap(rawFixtures, bootstrap.teams);
+
+  // Compute top affordable 1-transfer upgrades for the user's squad
+  const upgradeSuggestions: string[] = [];
+  if (userSquad.length > 0) {
+    const projCache = new Map<number, ReturnType<typeof projectPlayerHorizon>>();
+    const getProj = (p: FPLPlayer) => {
+      if (!projCache.has(p.id)) {
+        projCache.set(p.id, projectPlayerHorizon(p, teamFixtures, currentEvent, 5));
+      }
+      return projCache.get(p.id)!;
+    };
+
+    const weakest = [...userSquad]
+      .sort((a, b) => {
+        const aFlag = a.status !== "a" || (a.chance_of_playing_next_round ?? 100) < 75 ? -10 : 0;
+        const bFlag = b.status !== "a" || (b.chance_of_playing_next_round ?? 100) < 75 ? -10 : 0;
+        return getProj(a).xp5Gw + aFlag - (getProj(b).xp5Gw + bFlag);
+      })
+      .slice(0, 5);
+
+    const moves: { label: string; gain: number }[] = [];
+    for (const sell of weakest) {
+      const sellVal = sell.selling_price ?? sell.now_cost;
+      const maxBudget = sellVal + bank;
+      const sellXp = getProj(sell).xp5Gw;
+
+      const replacements = bootstrap.players
+        .filter((p) => {
+          if (p.element_type !== sell.element_type) return false;
+          if (p.now_cost > maxBudget) return false;
+          if (userSquad.some((sp) => sp.id === p.id)) return false;
+          if (p.status !== "a") return false;
+          const clubCount = userSquad.filter((sp) => sp.team === p.team && sp.id !== sell.id).length;
+          return clubCount < 3;
+        })
+        .map((buy) => {
+          const proj = getProj(buy);
+          const gain = Math.round((proj.xp5Gw - sellXp) * 10) / 10;
+          const next3 = proj.upcomingFixtures
+            .slice(0, 3)
+            .map((f) => `${f.opponent_short}(${f.is_home ? "H" : "A"},FDR${f.difficulty})`)
+            .join(", ");
+          const remBank = maxBudget - buy.now_cost;
+          return {
+            gain,
+            label: `SELL ${sell.web_name} (${sell.team_short}, Sell ${formatCost(sellVal)}, 5GW xP ${sellXp.toFixed(1)}) -> BUY ${buy.web_name} (${buy.team_short}, ${formatCost(buy.now_cost)}, 5GW xP ${proj.xp5Gw.toFixed(1)}, xGI/90 ${(buy.expected_goal_involvements_per_90 || 0).toFixed(2)}, Next 3: [${next3}]) | Gain: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)} xP | Bank after: ${formatCost(remBank)}`,
+          };
+        })
+        .sort((a, b) => b.gain - a.gain)
+        .slice(0, 2);
+
+      moves.push(...replacements);
+    }
+
+    moves
+      .sort((a, b) => b.gain - a.gain)
+      .slice(0, 6)
+      .forEach((m, idx) => upgradeSuggestions.push(`${idx + 1}. ${m.label}`));
+  }
 
   const squadContext =
     userSquad.length > 0
@@ -155,10 +219,14 @@ ${squadContext}
 HIGHEST xGI/90 ASSETS IN LEAGUE:
 ${topAssets}
 
+PRE-COMPUTED AFFORDABLE TRANSFER OPTIONS (VERIFIED BUDGET & 3-PER-CLUB LEGAL):
+${upgradeSuggestions.length > 0 ? upgradeSuggestions.join("\n") : "No squad loaded."}
+
 CRITICAL RULES:
-1. Base advice on the manager's loaded 15-player squad, their selling prices, banked Free Transfers, 5-GW fixtures, and the active Premier League players listed above. Never claim a player is missing from the database unless you are certain; if they are not in the top-15 summary list, say you don't have their exact current stats in context.
-2. Base captaincy decisions on the 7 Tactical Pillars: Raw Ability & Threat (xG, xA, ICT), Current Form, Opponent FDR & Home/Away, Set-Piece/Penalty Role, Minutes Security, Effective Ownership (EO), and Ceiling vs Floor.
-3. Be direct, concise, and practical. Format output with clean bullet points and bold text. Do not use emojis or long em-dashes.`;
+1. When the manager asks about transfers, signings, or upgrades ("should I sign anyone?"), ALWAYS give concrete SELL -> BUY recommendations from the PRE-COMPUTED AFFORDABLE TRANSFER OPTIONS above with exact costs, remaining bank, next 3 fixtures, and +xP over 5 GWs. If the best gain is under +3.0 xP and no starter is ruled out, explicitly recommend rolling the Free Transfer to bank 2 FTs.
+2. Base advice on the manager's loaded 15-player squad, selling prices, banked Free Transfers, 5-GW fixtures, and active Premier League players. Never claim a player is missing from the database unless you are certain.
+3. Base captaincy decisions on the 7 Tactical Pillars: Raw Ability & Threat (xG, xA, ICT), Current Form, Opponent FDR & Home/Away, Set-Piece/Penalty Role, Minutes Security, Effective Ownership (EO), and Ceiling vs Floor.
+4. Be direct, concise, and practical. Format output with clean bullet points ("- ") and **bold** text. Do not use emojis or long em-dashes.`;
 }
 
 /**

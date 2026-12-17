@@ -1,7 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertCircle, Award, ExternalLink, Info, RefreshCw, Search, Sparkles, User } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Award,
+  ExternalLink,
+  Info,
+  LogOut,
+  RefreshCw,
+  Search,
+  Sparkles,
+  User,
+} from "lucide-react";
 import CopilotChat from "@/components/CopilotChat";
 import FixtureTicker from "@/components/FixtureTicker";
 import HorizonPlanner from "@/components/HorizonPlanner";
@@ -33,6 +43,21 @@ export default function Home() {
   const [selectedPlayer, setSelectedPlayer] = useState<EnrichedPlayer | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [squadNotice, setSquadNotice] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<{ displayName: string } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated && d.user) setAuthUser(d.user);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSignOut = async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    setAuthUser(null);
+  };
 
   const fetchData = async (idToFetch: string) => {
     const raw = idToFetch.trim();
@@ -181,14 +206,31 @@ export default function Home() {
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               {loading ? "Loading..." : "Load"}
             </button>
-            <a
-              href="/auth"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)] shrink-0"
-              title="Sign in / Sign up"
-            >
-              <User className="w-3.5 h-3.5 text-[#00ff87]" />
-              <span className="hidden sm:inline">Sign In</span>
-            </a>
+            {authUser ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#00ff87] border border-[#00ff87]/30 bg-[#00ff87]/10">
+                  <User className="w-3.5 h-3.5" />
+                  <span>{authUser.displayName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  title="Sign out"
+                  className="p-2 rounded-lg text-xs text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <a
+                href="/auth"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] hover:border-[var(--border-default)] bg-[var(--bg-elevated)] shrink-0"
+                title="Sign in / Sign up"
+              >
+                <User className="w-3.5 h-3.5 text-[#00ff87]" />
+                <span className="hidden sm:inline">Sign In</span>
+              </a>
+            )}
           </form>
         </div>
       </header>

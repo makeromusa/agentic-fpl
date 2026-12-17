@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     const userSquad: EnrichedPlayer[] = squad && squad.length > 0 ? squad : [];
 
     const fixtures = await fetchUpcomingFixtures(nextEvent, bootstrap.teams);
-    const systemPrompt = buildCopilotSystemPrompt({
+    const systemPrompt = await buildCopilotSystemPrompt({
       manager,
       userSquad,
       bootstrap,
