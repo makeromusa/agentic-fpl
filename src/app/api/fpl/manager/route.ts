@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getFPLBootstrapData, calculateHorizonStrategy } from "@/lib/fpl";
+import { computeAvailableFreeTransfers, computeSquadPricing } from "@/lib/fpl-pricing";
 import { buildTemplateSquad, extractTeamId } from "@/lib/fpl-utils";
+import { buildTeamFixturesMap, fetchRawFixtures, projectPlayerHorizon } from "@/lib/solver";
 import { EnrichedPlayer, FPLPick } from "@/lib/types";
 
 const FPL_HEADERS = {
@@ -34,21 +36,36 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const bootstrap = await getFPLBootstrapData();
+    const [bootstrap, rawFixtures] = await Promise.all([
+      getFPLBootstrapData(),
+      fetchRawFixtures(),
+    ]);
+
     const playerMap = new Map<number, (typeof bootstrap.players)[number]>();
     bootstrap.players.forEach((p) => playerMap.set(p.id, p));
+    const teamFixtures = buildTeamFixturesMap(rawFixtures, bootstrap.teams);
 
-    const entryRes = await fetch(`https://fantasy.premierleague.com/api/entry/${teamId}/`, {
-      headers: FPL_HEADERS,
-      cache: "no-store",
-    });
+    const [entryRes, transfersRes, historyRes] = await Promise.all([
+      fetch(`https://fantasy.premierleague.com/api/entry/${teamId}/`, {
+        headers: FPL_HEADERS,
+        cache: "no-store",
+      }),
+      fetch(`https://fantasy.premierleague.com/api/entry/${teamId}/transfers/`, {
+        headers: FPL_HEADERS,
+        cache: "no-store",
+      }).catch(() => null),
+      fetch(`https://fantasy.premierleague.com/api/entry/${teamId}/history/`, {
+        headers: FPL_HEADERS,
+        cache: "no-store",
+      }).catch(() => null),
+    ]);
 
     if (!entryRes.ok) {
       if (entryRes.status === 404) {
         return NextResponse.json(
           {
             success: false,
-            error: `Team ID #${teamId} was not found on the official Fantasy Premier League servers. Please double-check your ID for the 2025/26 season (FPL reassigns IDs every season).`,
+            error: `Team ID #${teamId} was not found on the official Fantasy Premier League servers. Please double-check your ID for the current season.`,
           },
           { status: 404 }
         );
@@ -63,6 +80,14 @@ export async function GET(req: NextRequest) {
     }
 
     const entryData = await entryRes.json();
+    const transfersData = transfersRes && transfersRes.ok ? await transfersRes.json() : [];
+    const historyData = historyRes && historyRes.ok ? await historyRes.json() : { current: [], chips: [] };
+
+    const freeTransfers = computeAvailableFreeTransfers(
+      historyData.current || [],
+      historyData.chips || []
+    );
+    const chipsUsed: string[] = (historyData.chips || []).map((c: any) => c.name);
 
     const rawLeagues = entryData.leagues?.classic || [];
     const filteredLeagues = rawLeagues
@@ -87,11 +112,17 @@ export async function GET(req: NextRequest) {
       last_deadline_bank: entryData.last_deadline_bank ?? 0,
       last_deadline_value: entryData.last_deadline_value ?? 1000,
       current_event: entryData.current_event || bootstrap.currentEvent,
+      free_transfers: freeTransfers,
+      chips_used: chipsUsed,
       leagues: filteredLeagues.length > 0 ? filteredLeagues : rawLeagues,
     };
 
     let picks: FPLPick[] = [];
-    const maxSearchEvent = Math.max(entryData.current_event || 0, bootstrap.currentEvent || 0, 8);
+    const maxSearchEvent = Math.max(
+      entryData.current_event || 0,
+      bootstrap.currentEvent || 0,
+      1
+    );
 
     for (let gw = maxSearchEvent; gw >= 1; gw--) {
       try {
@@ -117,26 +148,52 @@ export async function GET(req: NextRequest) {
     let squadNote = "";
 
     if (picks.length > 0) {
+      const pricingMap = computeSquadPricing(picks, transfersData, playerMap);
       squad = picks
         .map((pick) => {
           const player = playerMap.get(pick.element);
           if (!player) return null;
+          const pricing = pricingMap.get(pick.element);
+          const proj = projectPlayerHorizon(player, teamFixtures, bootstrap.currentEvent, 5);
           return {
             ...player,
             is_captain: pick.is_captain,
             is_vice_captain: pick.is_vice_captain,
             is_starting: pick.position <= 11,
             position_index: pick.position,
+            purchase_price: pricing?.purchase_price ?? player.now_cost,
+            selling_price: pricing?.selling_price ?? player.now_cost,
+            xp_next: proj.xpNext,
+            xp_5gw: proj.xp5Gw,
+            upcoming_fixtures: proj.upcomingFixtures,
           };
         })
         .filter(Boolean) as EnrichedPlayer[];
     } else {
       isPendingFirstDeadline = true;
-      squadNote = `Team #${teamId} is registered on FPL. Official Premier League rules keep squads hidden until the upcoming gameweek deadline. A high-ownership template squad has been loaded for your sandbox and AI strategy analysis.`;
-      squad = buildTemplateSquad(bootstrap.players);
+      squadNote = `Team #${teamId} is registered on FPL. Official Premier League rules keep squads hidden until the upcoming gameweek deadline. A template squad has been loaded for your sandbox and strategy analysis.`;
+      squad = buildTemplateSquad(bootstrap.players).map((p) => {
+        const proj = projectPlayerHorizon(p, teamFixtures, bootstrap.currentEvent, 5);
+        return {
+          ...p,
+          purchase_price: p.now_cost,
+          selling_price: p.now_cost,
+          xp_next: proj.xpNext,
+          xp_5gw: proj.xp5Gw,
+          upcoming_fixtures: proj.upcomingFixtures,
+        };
+      });
     }
 
-    const horizonPlans = calculateHorizonStrategy(bootstrap.currentEvent, squad);
+    const horizonPlans = await calculateHorizonStrategy({
+      currentGW: bootstrap.currentEvent,
+      squad,
+      allPlayers: bootstrap.players,
+      teams: bootstrap.teams,
+      bank: managerSummary.last_deadline_bank,
+      freeTransfers,
+      chipsUsed,
+    });
 
     return NextResponse.json({
       success: true,

@@ -4,8 +4,20 @@ import React, { useEffect, useState } from "react";
 import { AlertCircle, Crosshair, Crown, Eye, Loader2, RefreshCw, Trophy, Zap } from "lucide-react";
 import RivalDetailModal, { RivalDetailData } from "@/components/RivalDetailModal";
 
+import { EnrichedPlayer } from "@/lib/types";
+
 interface RivalSpyProps {
   manager?: any;
+  squad?: EnrichedPlayer[];
+}
+
+interface EffectiveOwnershipEntry {
+  player_id: number;
+  web_name: string;
+  team_short: string;
+  eo_percent: number;
+  owned_percent: number;
+  captain_count: number;
 }
 
 interface LeagueEntry {
@@ -23,7 +35,7 @@ interface LeagueEntry {
   transfers_cost?: number;
 }
 
-export default function RivalSpy({ manager }: RivalSpyProps) {
+export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
   const rawLeagues = manager?.leagues || [];
 
   const privateLeagues = rawLeagues.filter(
@@ -36,6 +48,8 @@ export default function RivalSpy({ manager }: RivalSpyProps) {
 
   const [selectedLeagueId, setSelectedLeagueId] = useState<string>("");
   const [standings, setStandings] = useState<LeagueEntry[]>([]);
+  const [effectiveOwnership, setEffectiveOwnership] = useState<EffectiveOwnershipEntry[]>([]);
+  const [sampledManagers, setSampledManagers] = useState<number>(0);
   const [standingsLoading, setStandingsLoading] = useState(false);
   const [standingsError, setStandingsError] = useState<string | null>(null);
 
@@ -65,6 +79,8 @@ export default function RivalSpy({ manager }: RivalSpyProps) {
       const data = await res.json();
       if (data.success) {
         setStandings(data.standings || []);
+        setEffectiveOwnership(data.effective_ownership || []);
+        setSampledManagers(data.sampled_managers || 0);
       } else {
         setStandingsError(data.error || "Failed to load live standings");
       }
@@ -204,6 +220,62 @@ export default function RivalSpy({ manager }: RivalSpyProps) {
                 ? "You are leading this league. Shield your rank by matching the most popular template captains and minimizing unnecessary points hits."
                 : `You trail ${leaderEntry.player_name} (${leaderEntry.entry_name}) by ${pointGap} pts. Click 'Inspect' to see which differentials they own and where your captaincy can swing the deficit.`}
             </p>
+          </div>
+        </div>
+      )}
+
+      {effectiveOwnership.length > 0 && (
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              Mini-League Effective Ownership (Top {sampledManagers} Managers)
+            </h4>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              Includes starting XI + captain multipliers
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {effectiveOwnership.map((eo) => {
+              const userOwns = squad.some((p) => p.id === eo.player_id);
+              const isHighThreat = !userOwns && eo.eo_percent >= 40;
+              return (
+                <div
+                  key={eo.player_id}
+                  className={`rounded-lg p-2.5 border text-xs flex items-center justify-between ${
+                    isHighThreat
+                      ? "bg-rose-500/10 border-rose-500/25"
+                      : userOwns
+                      ? "bg-[#00ff87]/5 border-[#00ff87]/20"
+                      : "bg-[var(--bg-surface)] border-[var(--border-subtle)]"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[var(--text-primary)] truncate">
+                      {eo.web_name}
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] font-mono">
+                      {eo.team_short} · {userOwns ? "Owned" : isHighThreat ? "Threat" : "Not owned"}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono shrink-0 ml-2">
+                    <div
+                      className={`text-xs font-bold ${
+                        eo.eo_percent >= 100
+                          ? "text-amber-300"
+                          : isHighThreat
+                          ? "text-rose-400"
+                          : "text-[#00ff87]"
+                      }`}
+                    >
+                      {eo.eo_percent}%
+                    </div>
+                    <div className="text-[9px] text-[var(--text-muted)]">
+                      {eo.captain_count > 0 ? `${eo.captain_count}C` : `${eo.owned_percent}% own`}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

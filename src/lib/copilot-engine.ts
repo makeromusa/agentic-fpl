@@ -89,47 +89,70 @@ export function buildCopilotSystemPrompt(params: {
       ? userSquad
           .map((p) => {
             const fix = fixtures.get(p.team);
-            const fixStr = fix
+            const next5 = p.upcoming_fixtures
+              ?.slice(0, 5)
+              .map((f) => `GW${f.event}:${f.opponent_short}(${f.is_home ? "H" : "A"},FDR${f.difficulty})`)
+              .join(", ");
+            const fixStr = next5
+              ? `Next 5: [${next5}]`
+              : fix
               ? `GW${nextEvent}: ${fix.opponent} (${fix.isHome ? "H" : "A"}, FDR ${fix.fdr})`
               : "Fixture TBD";
+            const setPieces = [
+              p.penalties_order === 1 ? "PENS" : "",
+              p.corners_and_indirect_freekicks_order === 1 ? "CORNERS" : "",
+              p.direct_freekicks_order === 1 ? "FK" : "",
+            ]
+              .filter(Boolean)
+              .join("/");
             const flags = [
               p.is_captain ? "[CURRENT CAPTAIN]" : "",
               p.is_vice_captain ? "[VICE-CAPTAIN]" : "",
+              setPieces ? `[SET-PIECES: ${setPieces}]` : "",
               p.news ? `[FLAG: ${p.news}]` : "",
             ]
               .filter(Boolean)
               .join(", ");
 
-            return `${p.web_name} (${p.team_short}, ${getPositionLabel(p.element_type)}, ${formatCost(
+            return `${p.web_name} (${p.team_short}, ${getPositionLabel(p.element_type)}, Now ${formatCost(
               p.now_cost
-            )} | Form: ${p.form} | Pts: ${p.total_points} | Own: ${p.selected_by_percent}% | ${fixStr}${
-              flags ? `, ${flags}` : ""
-            })`;
+            )} / Sell ${formatCost(p.selling_price ?? p.now_cost)} | Mins: ${p.minutes ?? 0} | xGI/90: ${(
+              p.expected_goal_involvements_per_90 ?? 0
+            ).toFixed(2)} | 5GW xP: ${(p.xp_5gw ?? 0).toFixed(1)} | Form: ${p.form} | Pts: ${
+              p.total_points
+            } | Own: ${p.selected_by_percent}% | ${fixStr}${flags ? `, ${flags}` : ""})`;
           })
           .join("\n")
       : "No squad loaded. User is browsing live FPL database.";
 
   const topAssets = [...bootstrap.players]
-    .sort((a, b) => parseFloat(b.form || "0") - parseFloat(a.form || "0"))
+    .sort((a, b) => (b.expected_goal_involvements_per_90 || 0) - (a.expected_goal_involvements_per_90 || 0))
     .slice(0, 15)
-    .map((p) => `${p.web_name} (${p.team_short}, ${formatCost(p.now_cost)}, Form: ${p.form})`)
+    .map(
+      (p) =>
+        `${p.web_name} (${p.team_short}, ${formatCost(p.now_cost)}, xGI/90: ${(
+          p.expected_goal_involvements_per_90 || 0
+        ).toFixed(2)}, Form: ${p.form})`
+    )
     .join(", ");
 
   return `You are the Lead Tactical Analyst for Agentic FPL.
 You are advising manager ${manager?.player_first_name || manager?.name || "the manager"} for team '${manager?.name || "their squad"}'.
 
-LIVE 2026 PREMIER LEAGUE DATA:
+LIVE PREMIER LEAGUE DATA:
 - Current Gameweek: GW${currentEvent} | Preparing for: GW${nextEvent}
-- Manager Overall Points: ${manager?.summary_overall_points || "N/A"}
-- Manager Rank: #${manager?.summary_overall_rank?.toLocaleString() || "N/A"}
+- Manager Overall Points: ${manager?.summary_overall_points || "N/A"} | Rank: #${
+    manager?.summary_overall_rank?.toLocaleString() || "N/A"
+  }
+- Free Transfers Available: ${manager?.free_transfers ?? 1}
 - In Bank: ${formatCost(manager?.last_deadline_bank || 0)} | Team Value: ${formatCost(
     manager?.last_deadline_value || 0
   )}
 
-MANAGER'S 15-PLAYER SQUAD & GW${nextEvent} FIXTURES:
+MANAGER'S 15-PLAYER SQUAD (WITH SELLING PRICES, xGI/90, 5-GW xP & FIXTURES):
 ${squadContext}
 
-LEAGUE LEADING ASSETS (2026 FORM):
+HIGHEST xGI/90 ASSETS IN LEAGUE:
 ${topAssets}
 
 CRITICAL RULES:
@@ -180,19 +203,19 @@ function scoreCaptainCandidates(
   return candidatePool
     .filter((p) => p.element_type === 3 || p.element_type === 4 || parseFloat(p.form) > 7.0)
     .map((p) => {
-      const formScore = (parseFloat(p.form || "0") / 10) * 25;
-      const abilityScore = (Math.min(p.total_points, 60) / 60) * 20;
-      const ictScore = (parseFloat(p.ict_index || "0") / 80) * 15;
+      const formScore = (parseFloat(p.form || "0") / 10) * 20;
+      const xgiScore = Math.min(20, (p.expected_goal_involvements_per_90 || 0) * 22);
+      const ictScore = (parseFloat(p.ict_index || "0") / 80) * 10;
 
       const fix = fixtures.get(p.team);
       const fdr = fix ? fix.fdr : 3;
-      const fixtureScore = ((6 - fdr) / 5) * 20 + (fix?.isHome ? 5 : 0);
+      const fixtureScore = ((6 - fdr) / 5) * 22 + (fix?.isHome ? 6 : 0);
 
-      const isAttacker = p.element_type === 4 ? 10 : p.element_type === 3 ? 8 : 4;
-      const minutesScore =
-        p.chance_of_playing_next_round === null || p.chance_of_playing_next_round === 100 ? 10 : 0;
+      const penBonus = p.penalties_order === 1 ? 8 : 0;
+      const isAttacker = (p.element_type === 4 ? 6 : p.element_type === 3 ? 5 : 2) + penBonus;
+      const minutesScore = p.chance_of_playing_next_round === null || p.chance_of_playing_next_round === 100 ? 8 : 0;
 
-      const totalScore = formScore + abilityScore + ictScore + fixtureScore + isAttacker + minutesScore;
+      const totalScore = formScore + xgiScore + ictScore + fixtureScore + isAttacker + minutesScore;
 
       return {
         player: p,
@@ -292,7 +315,7 @@ function formatTransferResponse(
 
   const sellTarget = injured[0] || lowForm || userSquad[0];
   const bank = manager?.last_deadline_bank || 0;
-  const budget = (sellTarget ? sellTarget.now_cost : 60) + bank;
+  const budget = (sellTarget ? sellTarget.selling_price ?? sellTarget.now_cost : 60) + bank;
 
   const buyOptions = bootstrap.players
     .filter(

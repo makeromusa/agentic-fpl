@@ -69,14 +69,21 @@ export default function HorizonPlanner({ plans }: HorizonProps) {
                 <div className="space-y-3">
                   {plan.transfers.map((t, i) => (
                     <div key={i} className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-[11px]">
-                        <span className="text-rose-400 font-semibold truncate max-w-[70px]">
-                          {t.sell.web_name}
-                        </span>
-                        <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
-                        <span className="text-fpl-green font-bold truncate max-w-[70px]">
-                          {t.buy.web_name}
-                        </span>
+                      <div className="flex items-center justify-between gap-1.5 text-[11px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-rose-400 font-semibold truncate max-w-[65px]">
+                            {t.sell.web_name}
+                          </span>
+                          <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+                          <span className="text-fpl-green font-bold truncate max-w-[65px]">
+                            {t.buy.web_name}
+                          </span>
+                        </div>
+                        {t.xp_gain !== undefined && (
+                          <span className="text-[10px] font-mono text-fpl-cyan shrink-0">
+                            +{t.xp_gain.toFixed(1)} xP
+                          </span>
+                        )}
                       </div>
                       <p className="text-[10px] text-[var(--text-muted)] leading-snug line-clamp-2">
                         {t.reason}

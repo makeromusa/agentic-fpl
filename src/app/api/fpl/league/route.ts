@@ -28,20 +28,29 @@ export async function GET(req: NextRequest) {
     const data = await res.json();
     const rawStandings = data.standings?.results || [];
 
-    // Enrich top 15 rivals with live captain and chip data
-    let playerMap = new Map<number, string>();
+    const playerInfoMap = new Map<number, { web_name: string; team_short: string; element_type: number }>();
     let currentEvent = 6;
     try {
       const bootstrap = await getFPLBootstrapData();
       currentEvent = bootstrap.currentEvent;
-      bootstrap.players.forEach((p) => playerMap.set(p.id, p.web_name));
+      bootstrap.players.forEach((p) =>
+        playerInfoMap.set(p.id, {
+          web_name: p.web_name,
+          team_short: p.team_short || "PL",
+          element_type: p.element_type,
+        })
+      );
     } catch (e) {
       console.warn("Bootstrap load error in league route:", e);
     }
 
+    const eoMultiplierSums = new Map<number, number>();
+    const eoCaptainCounts = new Map<number, number>();
+    const eoOwnerCounts = new Map<number, number>();
+    let sampledManagers = 0;
+
     const enrichedStandings = await Promise.all(
       rawStandings.map(async (entry: any, index: number) => {
-        // Only enrich top 15 in parallel for speed
         if (index >= 15) return entry;
 
         try {
@@ -51,8 +60,25 @@ export async function GET(req: NextRequest) {
           );
           if (picksRes.ok) {
             const picksData = await picksRes.json();
-            const capPick = picksData.picks?.find((p: any) => p.is_captain);
-            const capName = capPick ? playerMap.get(capPick.element) || "Unknown" : null;
+            const picks: any[] = picksData.picks || [];
+            if (picks.length > 0) {
+              sampledManagers += 1;
+              for (const pick of picks) {
+                eoOwnerCounts.set(pick.element, (eoOwnerCounts.get(pick.element) ?? 0) + 1);
+                if (pick.multiplier > 0) {
+                  eoMultiplierSums.set(
+                    pick.element,
+                    (eoMultiplierSums.get(pick.element) ?? 0) + pick.multiplier
+                  );
+                }
+                if (pick.is_captain) {
+                  eoCaptainCounts.set(pick.element, (eoCaptainCounts.get(pick.element) ?? 0) + 1);
+                }
+              }
+            }
+
+            const capPick = picks.find((p: any) => p.is_captain);
+            const capName = capPick ? playerInfoMap.get(capPick.element)?.web_name || "Unknown" : null;
             return {
               ...entry,
               captain_name: capName,
@@ -68,6 +94,24 @@ export async function GET(req: NextRequest) {
       })
     );
 
+    const effectiveOwnership =
+      sampledManagers > 0
+        ? Array.from(eoMultiplierSums.entries())
+            .map(([playerId, multSum]) => {
+              const info = playerInfoMap.get(playerId);
+              return {
+                player_id: playerId,
+                web_name: info?.web_name || `#${playerId}`,
+                team_short: info?.team_short || "PL",
+                eo_percent: Math.round((multSum / sampledManagers) * 100),
+                owned_percent: Math.round(((eoOwnerCounts.get(playerId) ?? 0) / sampledManagers) * 100),
+                captain_count: eoCaptainCounts.get(playerId) ?? 0,
+              };
+            })
+            .sort((a, b) => b.eo_percent - a.eo_percent)
+            .slice(0, 12)
+        : [];
+
     return NextResponse.json({
       success: true,
       league: {
@@ -77,6 +121,8 @@ export async function GET(req: NextRequest) {
         admin_entry: data.league?.admin_entry,
       },
       standings: enrichedStandings,
+      effective_ownership: effectiveOwnership,
+      sampled_managers: sampledManagers,
       has_next: data.standings?.has_next || false,
     });
   } catch (err: any) {

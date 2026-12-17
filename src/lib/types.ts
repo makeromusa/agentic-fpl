@@ -1,3 +1,10 @@
+export interface UpcomingFixtureSlot {
+  event: number;
+  opponent_short: string;
+  is_home: boolean;
+  difficulty: number;
+}
+
 export interface FPLPlayer {
   id: number;
   web_name: string;
@@ -6,7 +13,7 @@ export interface FPLPlayer {
   team: number;
   team_short?: string;
   element_type: number; // 1: GKP, 2: DEF, 3: MID, 4: FWD
-  now_cost: number;     // In tenths (e.g. 152 = £15.2M)
+  now_cost: number;     // In tenths (e.g. 152 = £15.2m)
   total_points: number;
   form: string;
   selected_by_percent: string;
@@ -14,14 +21,20 @@ export interface FPLPlayer {
   news: string;
   chance_of_playing_next_round: number | null;
   ict_index: string;
-  ep_next?: string;     // Expected points next GW
+  ep_next?: string;
+  ep_this?: string;
   transfers_in_event: number;
   transfers_out_event: number;
-  upcoming_fixtures?: {
-    opponent_short: string;
-    is_home: boolean;
-    difficulty: number;
-  }[];
+  minutes: number;
+  starts: number;
+  expected_goals_per_90: number;
+  expected_assists_per_90: number;
+  expected_goal_involvements_per_90: number;
+  expected_goals_conceded_per_90: number;
+  penalties_order: number | null;
+  corners_and_indirect_freekicks_order: number | null;
+  direct_freekicks_order: number | null;
+  upcoming_fixtures?: UpcomingFixtureSlot[];
 }
 
 export interface FPLTeam {
@@ -39,7 +52,7 @@ export interface FPLTeam {
 
 export interface FPLPick {
   element: number;
-  position: number;     // 1 to 15
+  position: number;
   is_captain: boolean;
   is_vice_captain: boolean;
   multiplier: number;
@@ -51,10 +64,13 @@ export interface FPLManagerSummary {
   player_first_name: string;
   player_last_name: string;
   summary_overall_points: number;
-  summary_overall_rank: number;
+  summary_overall_rank: number | null;
   last_deadline_bank: number;
   last_deadline_value: number;
   current_event: number;
+  free_transfers?: number;
+  chips_used?: string[];
+  leagues?: any[];
 }
 
 export interface EnrichedPlayer extends FPLPlayer {
@@ -62,16 +78,10 @@ export interface EnrichedPlayer extends FPLPlayer {
   is_vice_captain?: boolean;
   is_starting?: boolean;
   position_index?: number;
-}
-
-export interface RivalManager {
-  id: number;
-  manager_name: string;
-  team_name: string;
-  rank: number;
-  total_points: number;
-  captain_name: string;
-  picks: number[]; // Player IDs
+  purchase_price?: number;
+  selling_price?: number;
+  xp_next?: number;
+  xp_5gw?: number;
 }
 
 export interface PricePrediction {
@@ -95,6 +105,7 @@ export interface TransferPlan {
     sell: FPLPlayer;
     buy: FPLPlayer;
     reason: string;
+    xp_gain?: number;
   }[];
   chip_suggested?: "Wildcard" | "Free Hit" | "Bench Boost" | "Triple Captain" | null;
   projected_points: number;

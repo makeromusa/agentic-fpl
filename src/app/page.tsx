@@ -334,7 +334,7 @@ export default function Home() {
                 </>
               )}
 
-              {activeTab === "rivals" && <RivalSpy manager={manager} />}
+              {activeTab === "rivals" && <RivalSpy manager={manager} squad={squad} />}
               {activeTab === "matchday" && <LiveMatchdayRadar squad={squad} manager={manager} />}
               {activeTab === "simulator" && <TransferSimulator squad={squad} manager={manager} />}
               {activeTab === "fixtures" && <FixtureTicker />}

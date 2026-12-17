@@ -1,26 +1,58 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Sparkles, ArrowRight, RefreshCw, AlertTriangle, CheckCircle2, TrendingUp, Search, Calculator, ShieldCheck } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Calculator,
+  CheckCircle2,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { EnrichedPlayer, FPLPlayer } from "@/lib/types";
+import { formatCost, getPositionLabel } from "@/lib/fpl-utils";
 
 interface TransferSimulatorProps {
   squad: EnrichedPlayer[];
   manager?: any;
 }
 
+interface QueuedMove {
+  sell: EnrichedPlayer;
+  buy: EnrichedPlayer;
+}
+
+function computeSquadRmt(squad: EnrichedPlayer[]): number {
+  if (!squad.length) return 0;
+  const starters = squad.filter((p) => p.is_starting);
+  const activeXi = starters.length === 11 ? starters : squad.slice(0, 11);
+  const avg5GwXp =
+    activeXi.reduce((sum, p) => sum + (p.xp_5gw ?? parseFloat(p.form || "3") * 4.5), 0) /
+    Math.max(1, activeXi.length);
+  const injuredCount = activeXi.filter(
+    (p) => p.status !== "a" || (p.chance_of_playing_next_round ?? 100) < 75
+  ).length;
+  const raw = 45 + avg5GwXp * 1.9 - injuredCount * 5;
+  return Math.max(30, Math.min(99, Math.round(raw)));
+}
+
 export default function TransferSimulator({ squad, manager }: TransferSimulatorProps) {
-  const [allPlayers, setAllPlayers] = useState<FPLPlayer[]>([]);
+  const [allPlayers, setAllPlayers] = useState<EnrichedPlayer[]>([]);
   const [loadingPool, setLoadingPool] = useState(true);
 
-  // Selected player to SELL from user squad
+  const [freeTransfers, setFreeTransfers] = useState<number>(manager?.free_transfers || 1);
+  const [queuedMoves, setQueuedMoves] = useState<QueuedMove[]>([]);
   const [sellPlayerId, setSellPlayerId] = useState<number>(squad[0]?.id || 0);
-  // Selected player to BUY from all players
   const [buyPlayerId, setBuyPlayerId] = useState<number>(0);
-  // Free transfers available (1 or 2)
-  const [freeTransfers, setFreeTransfers] = useState<number>(1);
-  const [transfersCount, setTransfersCount] = useState<number>(1);
   const [searchBuy, setSearchBuy] = useState("");
+
+  useEffect(() => {
+    if (manager?.free_transfers) {
+      setFreeTransfers(Math.max(1, Math.min(5, manager.free_transfers)));
+    }
+  }, [manager?.free_transfers]);
 
   useEffect(() => {
     async function loadBootstrap() {
@@ -39,108 +71,201 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
     loadBootstrap();
   }, []);
 
-  const sellPlayer = squad.find((p) => p.id === sellPlayerId) || squad[0];
+  // Apply queued moves to derive current simulated squad and bank
+  const { simulatedSquad, currentBankTenths } = useMemo(() => {
+    let workingSquad = [...squad];
+    let bank = manager?.last_deadline_bank ?? 0;
+
+    for (const move of queuedMoves) {
+      const sellVal = move.sell.selling_price ?? move.sell.now_cost;
+      bank = bank + sellVal - move.buy.now_cost;
+      workingSquad = workingSquad.map((p) =>
+        p.id === move.sell.id
+          ? {
+              ...move.buy,
+              is_starting: move.sell.is_starting,
+              is_captain: move.sell.is_captain,
+              is_vice_captain: move.sell.is_vice_captain,
+              position_index: move.sell.position_index,
+              selling_price: move.buy.now_cost,
+              purchase_price: move.buy.now_cost,
+            }
+          : p
+      );
+    }
+
+    return { simulatedSquad: workingSquad, currentBankTenths: bank };
+  }, [squad, manager?.last_deadline_bank, queuedMoves]);
+
+  const sellPlayer = simulatedSquad.find((p) => p.id === sellPlayerId) || simulatedSquad[0];
   const buyPlayer = allPlayers.find((p) => p.id === buyPlayerId);
 
-  // Calculate finances
-  const currentBank = manager?.last_deadline_bank || 10; // in tenths (£1.0m)
-  const sellValue = sellPlayer ? sellPlayer.now_cost : 0;
+  const sellValue = sellPlayer ? sellPlayer.selling_price ?? sellPlayer.now_cost : 0;
   const buyCost = buyPlayer ? buyPlayer.now_cost : 0;
-  const newBankTenths = currentBank + sellValue - buyCost;
-  const isAffordable = newBankTenths >= 0;
+  const previewBankTenths = buyPlayer ? currentBankTenths + sellValue - buyCost : currentBankTenths;
+  const isAffordable = previewBankTenths >= 0;
 
-  // Hit calculation
-  const pointHit = Math.max(0, (transfersCount - freeTransfers) * 4);
+  // Club limit (max 3 per Premier League club)
+  const clubLimitError = useMemo(() => {
+    if (!buyPlayer || !sellPlayer) return null;
+    const clubCount = simulatedSquad.filter(
+      (p) => p.team === buyPlayer.team && p.id !== sellPlayer.id
+    ).length;
+    if (clubCount >= 3) {
+      return `Max 3 players from ${buyPlayer.team_short} exceeded.`;
+    }
+    return null;
+  }, [buyPlayer, sellPlayer, simulatedSquad]);
 
-  // 3-GW Expected Points Delta Projection
-  const sellExpectedPts = sellPlayer ? parseFloat(sellPlayer.form || "3.0") * 3 : 12;
-  const buyExpectedPts = buyPlayer ? parseFloat(buyPlayer.form || "5.0") * 3 : 15;
-  const netPtsGain = buyPlayer ? Math.round((buyExpectedPts - sellExpectedPts - pointHit) * 10) / 10 : 0;
+  const totalTransfers = queuedMoves.length + (buyPlayer ? 1 : 0);
+  const pointHit = Math.max(0, (totalTransfers - freeTransfers) * 4);
 
-  // RMT Score (Rate My Team 0-100)
-  const baseRmt = 78;
-  const rmtDelta = buyPlayer
-    ? Math.round((parseFloat(buyPlayer.form) - parseFloat(sellPlayer?.form || "3.0")) * 2.5) - (pointHit > 0 ? 3 : 0)
+  const queuedXpDelta = queuedMoves.reduce((sum, m) => {
+    const buyXp = m.buy.xp_5gw ?? parseFloat(m.buy.form || "4") * 5;
+    const sellXp = m.sell.xp_5gw ?? parseFloat(m.sell.form || "3") * 5;
+    return sum + (buyXp - sellXp);
+  }, 0);
+
+  const previewMoveDelta = buyPlayer
+    ? (buyPlayer.xp_5gw ?? parseFloat(buyPlayer.form || "4") * 5) -
+      (sellPlayer?.xp_5gw ?? parseFloat(sellPlayer?.form || "3") * 5)
     : 0;
-  const finalRmt = Math.min(99, Math.max(45, baseRmt + rmtDelta));
 
-  // Filter buyable players matching sell position
-  const filteredBuyPool = allPlayers
-    .filter((p) => {
-      const matchPos = sellPlayer ? p.element_type === sellPlayer.element_type : true;
-      const notInSquad = !squad.some((sp) => sp.id === p.id);
-      const matchSearch =
-        p.web_name.toLowerCase().includes(searchBuy.toLowerCase()) ||
-        p.team_short?.toLowerCase().includes(searchBuy.toLowerCase());
-      return matchPos && notInSquad && matchSearch;
-    })
-    .sort((a, b) => parseFloat(b.form || "0") - parseFloat(a.form || "0"))
-    .slice(0, 15);
+  const net5GwXpDelta = Math.round((queuedXpDelta + previewMoveDelta - pointHit) * 10) / 10;
+
+  const previewSquad = useMemo(() => {
+    if (!buyPlayer || !sellPlayer) return simulatedSquad;
+    return simulatedSquad.map((p) =>
+      p.id === sellPlayer.id ? { ...buyPlayer, is_starting: sellPlayer.is_starting } : p
+    );
+  }, [simulatedSquad, buyPlayer, sellPlayer]);
+
+  const baseRmt = useMemo(() => computeSquadRmt(squad), [squad]);
+  const finalRmt = useMemo(
+    () => Math.max(30, Math.min(99, computeSquadRmt(previewSquad) - (pointHit > 0 ? 2 : 0))),
+    [previewSquad, pointHit]
+  );
+
+  const filteredBuyPool = useMemo(() => {
+    return allPlayers
+      .filter((p) => {
+        const matchPos = sellPlayer ? p.element_type === sellPlayer.element_type : true;
+        const notInSquad = !simulatedSquad.some((sp) => sp.id === p.id);
+        const matchSearch =
+          p.web_name.toLowerCase().includes(searchBuy.toLowerCase()) ||
+          p.team_short?.toLowerCase().includes(searchBuy.toLowerCase());
+        return matchPos && notInSquad && matchSearch;
+      })
+      .sort((a, b) => (b.xp_5gw ?? 0) - (a.xp_5gw ?? 0))
+      .slice(0, 25);
+  }, [allPlayers, sellPlayer, simulatedSquad, searchBuy]);
+
+  const handleQueueMove = () => {
+    if (!sellPlayer || !buyPlayer || !isAffordable || clubLimitError) return;
+    setQueuedMoves((prev) => [...prev, { sell: sellPlayer, buy: buyPlayer }]);
+    setBuyPlayerId(0);
+    setSearchBuy("");
+  };
+
+  const handleRemoveMove = (index: number) => {
+    setQueuedMoves((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleReset = () => {
+    setQueuedMoves([]);
+    setBuyPlayerId(0);
+    setSearchBuy("");
+  };
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col gap-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[var(--border-subtle)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-              <Calculator className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)]">
-                "What-If" Transfer Simulator &amp; RMT Optimizer
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Test transfers in a risk-free sandbox with live budget and 3-GW point projections
-              </p>
-            </div>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+            <Calculator className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">
+              Transfer Sandbox &amp; RMT Optimizer
+            </h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              50% selling-price rules, 3-per-club validation, and 5-GW xP projections
+            </p>
           </div>
         </div>
 
-        {/* Free Transfers Selector */}
-        <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs">
-          <span className="text-[var(--text-muted)]">Free Transfers:</span>
-          <button
-            onClick={() => setFreeTransfers(1)}
-            className={`px-2 py-0.5 rounded font-mono font-bold ${
-              freeTransfers === 1 ? "bg-[#00ff87] text-black" : "text-gray-300"
-            }`}
-          >
-            1 FT
-          </button>
-          <button
-            onClick={() => setFreeTransfers(2)}
-            className={`px-2 py-0.5 rounded font-mono font-bold ${
-              freeTransfers === 2 ? "bg-[#00ff87] text-black" : "text-gray-300"
-            }`}
-          >
-            2 FT
-          </button>
+        <div className="flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs">
+          <span className="text-[var(--text-muted)] mr-1">FTs:</span>
+          {[1, 2, 3, 4, 5].map((ft) => (
+            <button
+              key={ft}
+              onClick={() => setFreeTransfers(ft)}
+              className={`px-2 py-0.5 rounded font-mono font-bold transition-colors ${
+                freeTransfers === ft ? "bg-[#00ff87] text-black" : "text-gray-300 hover:text-white"
+              }`}
+            >
+              {ft}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Transfer Sandbox Bench */}
+      {queuedMoves.length > 0 && (
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00d4ff]">
+              Queued Transfers ({queuedMoves.length})
+            </span>
+            <button
+              onClick={handleReset}
+              className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-white"
+            >
+              <RotateCcw className="w-3 h-3" /> Reset
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {queuedMoves.map((m, idx) => (
+              <div
+                key={`${m.sell.id}-${m.buy.id}-${idx}`}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs"
+              >
+                <span className="text-rose-400 font-medium">{m.sell.web_name}</span>
+                <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
+                <span className="text-[#00ff87] font-semibold">{m.buy.web_name}</span>
+                <button
+                  onClick={() => handleRemoveMove(idx)}
+                  className="text-[var(--text-muted)] hover:text-rose-400 ml-1"
+                  aria-label="Remove transfer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Sell Picker */}
         <div className="bg-[var(--bg-elevated)] border border-rose-500/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-              1. Select Player to Sell (OUT)
+              1. Player to Sell (OUT)
             </div>
-            <span className="text-[10px] text-[var(--text-muted)]">From Your Active 15</span>
+            <span className="text-[10px] text-[var(--text-muted)]">Real selling price</span>
           </div>
 
           <select
-            value={sellPlayerId}
+            value={sellPlayer?.id || 0}
             onChange={(e) => {
               setSellPlayerId(Number(e.target.value));
-              setBuyPlayerId(0); // reset buy
+              setBuyPlayerId(0);
             }}
             className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-rose-400 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none"
           >
-            {squad.map((p) => (
+            {simulatedSquad.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.web_name} ({p.team_short}) - £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
+                {p.web_name} ({p.team_short}) - Sell {formatCost(p.selling_price ?? p.now_cost)} | 5GW xP:{" "}
+                {(p.xp_5gw ?? 0).toFixed(1)}
               </option>
             ))}
           </select>
@@ -150,24 +275,29 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
               <div>
                 <div className="text-sm font-bold text-white">{sellPlayer.web_name}</div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {sellPlayer.team_short} · {["GK", "DEF", "MID", "FWD"][sellPlayer.element_type - 1]}
+                  {sellPlayer.team_short} · {getPositionLabel(sellPlayer.element_type)}
                 </div>
               </div>
               <div className="text-right font-mono">
-                <div className="text-xs font-bold text-rose-400">Sell: £{(sellPlayer.now_cost / 10).toFixed(1)}m</div>
-                <div className="text-[10px] text-[var(--text-muted)]">Form {sellPlayer.form}</div>
+                <div className="text-xs font-bold text-rose-400">
+                  Sell: {formatCost(sellValue)}
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)]">
+                  5-GW xP {(sellPlayer.xp_5gw ?? 0).toFixed(1)}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Buy Picker */}
         <div className="bg-[var(--bg-elevated)] border border-[#00ff87]/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold text-[#00ff87] uppercase tracking-wider">
-              2. Select Target to Buy (IN)
+              2. Target to Buy (IN)
             </div>
-            <span className="text-[10px] text-[var(--text-muted)]">Filtered to same position</span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              {loadingPool ? "Loading pool..." : "Sorted by 5-GW xP"}
+            </span>
           </div>
 
           <div className="relative">
@@ -189,38 +319,53 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
             <option value={0}>-- Select a Transfer Target --</option>
             {filteredBuyPool.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.web_name} ({p.team_short}) - £{(p.now_cost / 10).toFixed(1)}m | Form: {p.form} | {p.total_points}pts
+                {p.web_name} ({p.team_short}) - {formatCost(p.now_cost)} | 5GW xP:{" "}
+                {(p.xp_5gw ?? 0).toFixed(1)} | xGI/90: {p.expected_goal_involvements_per_90.toFixed(2)}
               </option>
             ))}
           </select>
 
           {buyPlayer && (
-            <div className="p-3 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] flex items-center justify-between">
+            <div className="p-3 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] flex items-center justify-between gap-2">
               <div>
                 <div className="text-sm font-bold text-white">{buyPlayer.web_name}</div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {buyPlayer.team_short} · {["GK", "DEF", "MID", "FWD"][buyPlayer.element_type - 1]}
+                  {buyPlayer.team_short} · {getPositionLabel(buyPlayer.element_type)}
                 </div>
               </div>
-              <div className="text-right font-mono">
-                <div className="text-xs font-bold text-[#00ff87]">Buy: £{(buyPlayer.now_cost / 10).toFixed(1)}m</div>
-                <div className="text-[10px] text-[var(--text-muted)]">Form {buyPlayer.form}</div>
+              <div className="flex items-center gap-3">
+                <div className="text-right font-mono">
+                  <div className="text-xs font-bold text-[#00ff87]">
+                    Buy: {formatCost(buyPlayer.now_cost)}
+                  </div>
+                  <div className="text-[10px] text-[var(--text-muted)]">
+                    5-GW xP {(buyPlayer.xp_5gw ?? 0).toFixed(1)}
+                  </div>
+                </div>
+                <button
+                  onClick={handleQueueMove}
+                  disabled={!isAffordable || Boolean(clubLimitError)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#00ff87]/15 border border-[#00ff87]/30 text-[#00ff87] text-xs font-semibold hover:bg-[#00ff87]/25 disabled:opacity-40 flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add
+                </button>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Financials & Impact Assessment Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
-          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">Remaining Bank</div>
+          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+            Remaining Bank
+          </div>
           <div
             className={`text-base font-bold font-mono mt-1 ${
               isAffordable ? "text-emerald-300" : "text-rose-400"
             }`}
           >
-            £{(newBankTenths / 10).toFixed(1)}m
+            {formatCost(previewBankTenths)}
           </div>
           <div className="text-[9px] text-[var(--text-muted)]">
             {isAffordable ? "Transfer budget valid" : "Insufficient funds"}
@@ -228,46 +373,61 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
         </div>
 
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
-          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">Transfer Points Cost</div>
-          <div className={`text-base font-bold font-mono mt-1 ${pointHit > 0 ? "text-amber-400" : "text-[#00ff87]"}`}>
+          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+            Transfer Hit Cost
+          </div>
+          <div
+            className={`text-base font-bold font-mono mt-1 ${
+              pointHit > 0 ? "text-amber-400" : "text-[#00ff87]"
+            }`}
+          >
             {pointHit > 0 ? `-${pointHit} pts` : "0 pts (Free)"}
           </div>
           <div className="text-[9px] text-[var(--text-muted)]">
-            {pointHit > 0 ? "1 Transfer hit taken" : "Covered by Free Transfer"}
+            {totalTransfers} move(s) vs {freeTransfers} FT
           </div>
         </div>
 
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
-          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">3-GW Point Delta</div>
+          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+            5-GW xP Delta
+          </div>
           <div
             className={`text-base font-bold font-mono mt-1 ${
-              netPtsGain >= 0 ? "text-[#00ff87]" : "text-rose-400"
+              net5GwXpDelta >= 0 ? "text-[#00ff87]" : "text-rose-400"
             }`}
           >
-            {buyPlayer ? (netPtsGain >= 0 ? `+${netPtsGain} pts` : `${netPtsGain} pts`) : "-"}
+            {totalTransfers > 0
+              ? net5GwXpDelta >= 0
+                ? `+${net5GwXpDelta} xP`
+                : `${net5GwXpDelta} xP`
+              : "-"}
           </div>
-          <div className="text-[9px] text-[var(--text-muted)]">Net expected returns</div>
+          <div className="text-[9px] text-[var(--text-muted)]">Net after hits</div>
         </div>
 
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
-          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">RMT Squad Rating</div>
-          <div className="text-base font-bold font-mono text-purple-300 mt-1">{finalRmt}/100</div>
+          <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+            RMT Squad Rating
+          </div>
+          <div className="text-base font-bold font-mono text-purple-300 mt-1">
+            {finalRmt}/100
+          </div>
           <div className="text-[9px] text-[var(--text-muted)]">
-            {finalRmt >= 80 ? "Elite squad balance" : "Solid competitive structure"}
+            {totalTransfers > 0 ? `Base ${baseRmt} -> ${finalRmt}` : "Live 5-GW squad strength"}
           </div>
         </div>
       </div>
 
-      {/* AI Transfer Verdict Card */}
-      {buyPlayer && (
+      {(buyPlayer || queuedMoves.length > 0) && (
         <div
           className={`p-4 rounded-xl border flex items-start gap-3 ${
-            isAffordable && netPtsGain >= 0
+            isAffordable && !clubLimitError && net5GwXpDelta >= 0
               ? "bg-emerald-500/10 border-emerald-500/25"
               : "bg-rose-500/10 border-rose-500/25"
           }`}
         >
-          {isAffordable && netPtsGain >= 0 ? (
+          {isAffordable && !clubLimitError && net5GwXpDelta >= 0 ? (
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
           ) : (
             <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
@@ -275,14 +435,18 @@ export default function TransferSimulator({ squad, manager }: TransferSimulatorP
 
           <div className="text-xs space-y-1">
             <div className="font-bold text-white">
-              Tactical Evaluation: {sellPlayer?.web_name} to {buyPlayer.web_name}
+              {buyPlayer
+                ? `Evaluation: ${sellPlayer?.web_name} to ${buyPlayer.web_name}`
+                : `Evaluation: ${queuedMoves.length} Queued Transfer(s)`}
             </div>
             <p className="text-[var(--text-secondary)] leading-relaxed">
-              {!isAffordable
-                ? `This transfer is currently unaffordable by £${Math.abs(newBankTenths / 10).toFixed(1)}m. Consider downgrading a bench asset first to release funds.`
-                : netPtsGain > 0
-                ? `Statistically positive (+EV) move. Replacing ${sellPlayer?.web_name} (Form ${sellPlayer?.form}) with ${buyPlayer.web_name} (Form ${buyPlayer.form}) projects a net gain of +${netPtsGain} pts over the next 3 fixtures even after factoring in points deductions.`
-                : `Marginal move. The projected difference (+${netPtsGain} pts) may not justify taking an immediate transfer without waiting for press conference updates.`}
+              {clubLimitError
+                ? clubLimitError
+                : !isAffordable
+                ? `This move is unaffordable by ${formatCost(Math.abs(previewBankTenths))}. Downgrade another position first or select a cheaper replacement.`
+                : net5GwXpDelta > 0
+                ? `Positive expected value (+${net5GwXpDelta} xP over 5 GWs after ${pointHit > 0 ? `a -${pointHit} hit` : "0 hits"}) factoring in fixture difficulty, expected minutes, and per-90 xGI.`
+                : `Marginal move (${net5GwXpDelta} xP over 5 GWs). Rolling your free transfer or targeting a stronger fixture swing may yield higher returns.`}
             </p>
           </div>
         </div>
