@@ -248,7 +248,8 @@ export default function CopilotChat({ squad, manager }: ChatProps) {
           <button
             onClick={() => handleSend()}
             disabled={loading || !input.trim()}
-            className="bg-[#37003c] hover:bg-[#4e0454] disabled:opacity-40 disabled:cursor-not-allowed text-black w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+            aria-label="Send message"
           >
             <Send className="w-4 h-4" />
           </button>

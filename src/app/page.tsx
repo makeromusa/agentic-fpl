@@ -565,11 +565,11 @@ export default function Home() {
               href="https://fantasy.premierleague.com"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-[var(--text-primary)] transition-colors"
+              className="text-emerald-700 font-medium hover:underline transition-colors"
             >
               Official FPL
             </a>
-            <a href="/auth" className="hover:text-[var(--text-primary)] transition-colors">
+            <a href="/auth" className="text-[#37003c] font-medium hover:underline transition-colors">
               Account
             </a>
           </div>
