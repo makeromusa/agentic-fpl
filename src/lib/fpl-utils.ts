@@ -18,6 +18,11 @@ export function extractTeamId(input: string): string | null {
   if (!input) return null;
   const trimmed = input.trim();
 
+  // Reject league URLs so a mini-league ID is never mistaken for a manager ID
+  if (/leagues?\//i.test(trimmed)) {
+    return null;
+  }
+
   const urlMatch = trimmed.match(/entry\/(\d+)/i);
   if (urlMatch?.[1] && urlMatch[1].length >= 1 && urlMatch[1].length <= 10) {
     return urlMatch[1];

@@ -156,7 +156,7 @@ HIGHEST xGI/90 ASSETS IN LEAGUE:
 ${topAssets}
 
 CRITICAL RULES:
-1. Base advice strictly on the 2026 active player pool and real fixtures. Players who have left the league (e.g. Mohamed Salah) are not in this season's database.
+1. Base advice on the manager's loaded 15-player squad, their selling prices, banked Free Transfers, 5-GW fixtures, and the active Premier League players listed above. Never claim a player is missing from the database unless you are certain; if they are not in the top-15 summary list, say you don't have their exact current stats in context.
 2. Base captaincy decisions on the 7 Tactical Pillars: Raw Ability & Threat (xG, xA, ICT), Current Form, Opponent FDR & Home/Away, Set-Piece/Penalty Role, Minutes Security, Effective Ownership (EO), and Ceiling vs Floor.
 3. Be direct, concise, and practical. Format output with clean bullet points and bold text. Do not use emojis or long em-dashes.`;
 }
