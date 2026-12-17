@@ -172,24 +172,17 @@ export async function queryGemini(
   if (!apiKey || apiKey.trim() === "") return null;
   const trimmedKey = apiKey.trim();
 
-  try {
-    const { GoogleGenAI } = await import("@google/genai");
-    const ai = new GoogleGenAI({ apiKey: trimmedKey });
-    const result = await ai.models.generateContent({
-      model: "gemini-2.0-flash",
-      contents: `${systemPrompt}\n\nManager Question: ${userPrompt}`,
-    });
-    if (result.text) return result.text;
-  } catch {
+  for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
     try {
-      const { GoogleGenerativeAI } = await import("@google/generative-ai");
-      const genAI = new GoogleGenerativeAI(trimmedKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-      const result = await model.generateContent([{ text: systemPrompt }, { text: userPrompt }]);
-      const response = result.response.text();
-      if (response) return response;
-    } catch (legacyErr: any) {
-      console.warn("Gemini unavailable, falling back to tactical engine:", legacyErr?.message);
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey: trimmedKey });
+      const result = await ai.models.generateContent({
+        model,
+        contents: `${systemPrompt}\n\nManager Question: ${userPrompt}`,
+      });
+      if (result.text) return result.text;
+    } catch (err: any) {
+      console.warn(`Gemini (${model}) failed:`, err?.message || err);
     }
   }
 
