@@ -5,28 +5,30 @@ A Fantasy Premier League analytics, transfer planning, and squad intelligence we
 ## Features
 
 - **Interactive Pitch & Player Inspector**: Displays your active Starting XI and bench with automatic formation detection, captaincy badges, injury flags, `xGI/90`, total minutes, 50% sell-on selling prices, `5-GW xP`, set-piece roles, and the next 5 fixtures with FDR badges.
+- **Pre-Deadline Squad Sync**: Import unplayed gameweek transfers before the official FPL deadline locks via **Screenshot Import** (Gemini Vision), **FPL Session JSON / Bookmarklet** (`/api/my-team/{id}/`), or **Transfer Sandbox Save**, with `localStorage` persistence and one-click reset.
 - **5-GW Expected Points (xP) & Horizon Planner**: Projects player points over the next 5 gameweeks using `xG/90`, `xA/90`, `xGC/90`, penalty duties, fixture difficulty, home/away advantage, Blank/Double GW counts, and minutes reliability to generate multi-week transfer and chip plans.
 - **Transfer Sandbox & RMT Optimizer**: Supports multi-transfer queues, `1-5` banked Free Transfers, automatic `-4` hit math, 50% selling-price budget checks, 3-players-per-club validation, 5-GW xP net delta, and a dynamic squad rating.
 - **Mini-League Rival Spy & Effective Ownership (EO)**: Loads live mini-league standings, computes Effective Ownership across the top 15 rivals (including captain multipliers), highlights high-EO threats, and inspects full rival squads.
 - **Live Matchday Radar**: Fetches live gameweek points, minutes played, and Bonus Points System (BPS) scores from the official FPL live feed with interactive DNP auto-sub simulation.
-- **AI Copilot with Function Calling**: Uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) with live tool declarations (`search_players`, `compare_players`, `simulate_transfer`, `inspect_mini_league`) plus a rule-based fallback engine.
+- **AI Copilot with Function Calling & Web Team News**: Uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) with live tool declarations (`search_players`, `compare_players`, `simulate_transfer`, `inspect_mini_league`, `search_team_news`) plus a rule-based fallback engine.
 - **Display Name Authentication**: Quick registration and sign-in with Display Name and Password using `scrypt` hashing and signed `httpOnly` session cookies.
 
 ## Architecture
 
-To prevent hallucinated player prices, ownership percentages, or fixture data, the AI Copilot uses structured function calling (`@google/genai`) backed by live FPL REST endpoints and the 5-GW xP solver:
+To prevent hallucinated player prices, ownership percentages, or injury news, the AI Copilot uses structured function calling (`@google/genai`) backed by live FPL REST endpoints, Google News RSS feeds, and the 5-GW xP solver:
 
 ```text
 User Question
   -> Gemini (gemini-3.5-flash-lite)
-  -> Function Calls (search_players / compare_players / simulate_transfer / inspect_mini_league)
-  -> Live FPL API + 5-GW xP & Pricing Engine
+  -> Function Calls (search_players / compare_players / simulate_transfer / inspect_mini_league / search_team_news)
+  -> Live FPL API + Web News + 5-GW xP & Pricing Engine
   -> Grounded Tactical Response
 ```
 
 ## API Endpoints
 
 - `GET /api/fpl/manager?id={teamId}`: Loads manager profile, banked Free Transfers, 50% selling prices, 5-GW xP projections, and 4-GW transfer roadmap.
+- `POST /api/fpl/sync-squad`: Syncs pre-deadline squads from Pick Team screenshots (Gemini Vision) or FPL `my-team` session JSON and recalculates 5-GW projections.
 - `GET /api/fpl/bootstrap`: Returns the full Premier League player pool with 5-GW xP projections, price-change velocity predictions, and minutes-based rotation risks.
 - `GET /api/fpl/league?id={leagueId}`: Returns mini-league standings and Effective Ownership (EO) breakdown.
 - `GET /api/fpl/rival-team?id={rivalId}&user_id={teamId}`: Compares a rival's squad and captaincy against yours.
