@@ -182,7 +182,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+          <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-500/20 flex items-center justify-center text-[#37003c]">
             <Calculator className="w-4 h-4" />
           </div>
           <div>
@@ -202,7 +202,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
               key={ft}
               onClick={() => setFreeTransfers(ft)}
               className={`px-2 py-0.5 rounded font-mono font-bold transition-colors ${
-                freeTransfers === ft ? "bg-[#00ff87] text-black" : "text-gray-300 hover:text-white"
+                freeTransfers === ft ? "bg-[#37003c] text-white" : "text-gray-300 hover:text-[var(--text-primary)]"
               }`}
             >
               {ft}
@@ -214,7 +214,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
       {queuedMoves.length > 0 && (
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00d4ff]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
               Queued Transfers ({queuedMoves.length})
             </span>
             <div className="flex items-center gap-3">
@@ -228,14 +228,14 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
                     setBuyPlayerId(0);
                   }}
                   disabled={currentBankTenths < 0}
-                  className="px-2.5 py-1 rounded-lg bg-[#00ff87] hover:bg-[#00e077] text-black text-[11px] font-semibold disabled:opacity-40"
+                  className="px-2.5 py-1 rounded-lg bg-[#37003c] hover:bg-[#4e0454] text-white text-[11px] font-semibold disabled:opacity-40"
                 >
                   Save as Active Pre-Deadline Squad
                 </button>
               )}
               <button
                 onClick={handleReset}
-                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-white"
+                className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <RotateCcw className="w-3 h-3" /> Reset
               </button>
@@ -247,12 +247,12 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
                 key={`${m.sell.id}-${m.buy.id}-${idx}`}
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs"
               >
-                <span className="text-rose-400 font-medium">{m.sell.web_name}</span>
+                <span className="text-rose-700 font-medium">{m.sell.web_name}</span>
                 <ArrowRight className="w-3 h-3 text-[var(--text-muted)]" />
-                <span className="text-[#00ff87] font-semibold">{m.buy.web_name}</span>
+                <span className="text-emerald-700 font-semibold">{m.buy.web_name}</span>
                 <button
                   onClick={() => handleRemoveMove(idx)}
-                  className="text-[var(--text-muted)] hover:text-rose-400 ml-1"
+                  className="text-[var(--text-muted)] hover:text-rose-700 ml-1"
                   aria-label="Remove transfer"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -266,7 +266,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-[var(--bg-elevated)] border border-rose-500/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">
+            <div className="text-xs font-bold text-rose-700 uppercase tracking-wider">
               1. Player to Sell (OUT)
             </div>
             <span className="text-[10px] text-[var(--text-muted)]">Real selling price</span>
@@ -278,7 +278,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
               setSellPlayerId(Number(e.target.value));
               setBuyPlayerId(0);
             }}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-rose-400 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-rose-400 rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
           >
             {simulatedSquad.map((p) => (
               <option key={p.id} value={p.id}>
@@ -291,13 +291,13 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           {sellPlayer && (
             <div className="p-3 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] flex items-center justify-between">
               <div>
-                <div className="text-sm font-bold text-white">{sellPlayer.web_name}</div>
+                <div className="text-sm font-bold text-[var(--text-primary)]">{sellPlayer.web_name}</div>
                 <div className="text-xs text-[var(--text-muted)]">
                   {sellPlayer.team_short} · {getPositionLabel(sellPlayer.element_type)}
                 </div>
               </div>
               <div className="text-right font-mono">
-                <div className="text-xs font-bold text-rose-400">
+                <div className="text-xs font-bold text-rose-700">
                   Sell: {formatCost(sellValue)}
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)]">
@@ -308,9 +308,9 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           )}
         </div>
 
-        <div className="bg-[var(--bg-elevated)] border border-[#00ff87]/20 rounded-xl p-4 space-y-3">
+        <div className="bg-[var(--bg-elevated)] border border-emerald-600/20 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-bold text-[#00ff87] uppercase tracking-wider">
+            <div className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
               2. Target to Buy (IN)
             </div>
             <span className="text-[10px] text-[var(--text-muted)]">
@@ -325,14 +325,14 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
               value={searchBuy}
               onChange={(e) => setSearchBuy(e.target.value)}
               placeholder="Search replacement..."
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-[#00ff87] rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-emerald-600 rounded-xl pl-8 pr-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
             />
           </div>
 
           <select
             value={buyPlayerId}
             onChange={(e) => setBuyPlayerId(Number(e.target.value))}
-            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-[#00ff87] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] focus:border-emerald-600 rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] focus:outline-none"
           >
             <option value={0}>-- Select a Transfer Target --</option>
             {filteredBuyPool.map((p) => (
@@ -346,14 +346,14 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           {buyPlayer && (
             <div className="p-3 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] flex items-center justify-between gap-2">
               <div>
-                <div className="text-sm font-bold text-white">{buyPlayer.web_name}</div>
+                <div className="text-sm font-bold text-[var(--text-primary)]">{buyPlayer.web_name}</div>
                 <div className="text-xs text-[var(--text-muted)]">
                   {buyPlayer.team_short} · {getPositionLabel(buyPlayer.element_type)}
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-right font-mono">
-                  <div className="text-xs font-bold text-[#00ff87]">
+                  <div className="text-xs font-bold text-emerald-700">
                     Buy: {formatCost(buyPlayer.now_cost)}
                   </div>
                   <div className="text-[10px] text-[var(--text-muted)]">
@@ -363,7 +363,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
                 <button
                   onClick={handleQueueMove}
                   disabled={!isAffordable || Boolean(clubLimitError)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#00ff87]/15 border border-[#00ff87]/30 text-[#00ff87] text-xs font-semibold hover:bg-[#00ff87]/25 disabled:opacity-40 flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-600/30 text-emerald-700 text-xs font-semibold hover:bg-[#00ff87]/25 disabled:opacity-40 flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -380,7 +380,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           </div>
           <div
             className={`text-base font-bold font-mono mt-1 ${
-              isAffordable ? "text-emerald-300" : "text-rose-400"
+              isAffordable ? "text-emerald-700" : "text-rose-700"
             }`}
           >
             {formatCost(previewBankTenths)}
@@ -396,7 +396,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           </div>
           <div
             className={`text-base font-bold font-mono mt-1 ${
-              pointHit > 0 ? "text-amber-400" : "text-[#00ff87]"
+              pointHit > 0 ? "text-amber-700" : "text-emerald-700"
             }`}
           >
             {pointHit > 0 ? `-${pointHit} pts` : "0 pts (Free)"}
@@ -412,7 +412,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           </div>
           <div
             className={`text-base font-bold font-mono mt-1 ${
-              net5GwXpDelta >= 0 ? "text-[#00ff87]" : "text-rose-400"
+              net5GwXpDelta >= 0 ? "text-emerald-700" : "text-rose-700"
             }`}
           >
             {totalTransfers > 0
@@ -428,7 +428,7 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
           <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
             RMT Squad Rating
           </div>
-          <div className="text-base font-bold font-mono text-purple-300 mt-1">
+          <div className="text-base font-bold font-mono text-[#37003c] mt-1">
             {finalRmt}/100
           </div>
           <div className="text-[9px] text-[var(--text-muted)]">
@@ -441,18 +441,18 @@ export default function TransferSimulator({ squad, manager, onApplySquad }: Tran
         <div
           className={`p-4 rounded-xl border flex items-start gap-3 ${
             isAffordable && !clubLimitError && net5GwXpDelta >= 0
-              ? "bg-emerald-500/10 border-emerald-500/25"
-              : "bg-rose-500/10 border-rose-500/25"
+              ? "bg-emerald-50 border-emerald-500/25"
+              : "bg-rose-50 border-rose-500/25"
           }`}
         >
           {isAffordable && !clubLimitError && net5GwXpDelta >= 0 ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
           ) : (
-            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
           )}
 
           <div className="text-xs space-y-1">
-            <div className="font-bold text-white">
+            <div className="font-bold text-[var(--text-primary)]">
               {buyPlayer
                 ? `Evaluation: ${sellPlayer?.web_name} to ${buyPlayer.web_name}`
                 : `Evaluation: ${queuedMoves.length} Queued Transfer(s)`}

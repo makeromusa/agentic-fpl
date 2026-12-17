@@ -116,14 +116,14 @@ export default function SyncSquadModal({
       <div className="relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-[var(--border-subtle)]">
           <div>
-            <h3 className="text-base font-bold text-white">Sync Pre-Deadline Squad</h3>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">Sync Pre-Deadline Squad</h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
               Import your unplayed GW transfers before the official FPL deadline locks
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-white"
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -140,8 +140,8 @@ export default function SyncSquadModal({
               }}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                 tab === "screenshot"
-                  ? "bg-[var(--bg-base)] text-[#00ff87]"
-                  : "text-[var(--text-muted)] hover:text-white"
+                  ? "bg-[var(--bg-base)] text-emerald-700"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -155,8 +155,8 @@ export default function SyncSquadModal({
               }}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                 tab === "json"
-                  ? "bg-[var(--bg-base)] text-[#00ff87]"
-                  : "text-[var(--text-muted)] hover:text-white"
+                  ? "bg-[var(--bg-base)] text-emerald-700"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               <Code2 className="w-3.5 h-3.5" />
@@ -168,11 +168,11 @@ export default function SyncSquadModal({
             <div className="space-y-3">
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 Upload a screenshot of your <strong>Pick Team</strong> page from{" "}
-                <span className="font-mono text-[#00d4ff]">fantasy.premierleague.com</span>. Gemini
+                <span className="font-mono text-sky-700">fantasy.premierleague.com</span>. Gemini
                 reads all 15 players, captain, and bench order and updates your pitch and solver.
               </p>
 
-              <label className="block border-2 border-dashed border-[var(--border-default)] hover:border-[#00ff87]/50 rounded-xl p-6 text-center cursor-pointer transition-colors bg-[var(--bg-elevated)]">
+              <label className="block border-2 border-dashed border-[var(--border-default)] hover:border-emerald-600/50 rounded-xl p-6 text-center cursor-pointer transition-colors bg-[var(--bg-elevated)]">
                 <input
                   type="file"
                   accept="image/*"
@@ -186,14 +186,14 @@ export default function SyncSquadModal({
                       alt="Uploaded squad preview"
                       className="max-h-48 mx-auto rounded-lg border border-[var(--border-subtle)]"
                     />
-                    <span className="text-xs text-[#00ff87] font-medium block">
+                    <span className="text-xs text-emerald-700 font-medium block">
                       Click to choose a different image
                     </span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-[var(--text-muted)]">
-                    <Upload className="w-6 h-6 text-[#00ff87]" />
-                    <span className="text-xs font-medium text-white">
+                    <Upload className="w-6 h-6 text-emerald-700" />
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
                       Click to upload Pick Team screenshot
                     </span>
                     <span className="text-[11px]">PNG, JPG, or WebP</span>
@@ -204,7 +204,7 @@ export default function SyncSquadModal({
           ) : (
             <div className="space-y-3">
               <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3 space-y-2 text-xs">
-                <div className="font-semibold text-white">
+                <div className="font-semibold text-[var(--text-primary)]">
                   Fastest exact sync (includes selling prices, bank, and FTs):
                 </div>
                 <ol className="list-decimal list-inside space-y-1 text-[var(--text-secondary)]">
@@ -214,7 +214,7 @@ export default function SyncSquadModal({
                       href={myTeamApiUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#00d4ff] underline inline-flex items-center gap-1"
+                      className="text-sky-700 underline inline-flex items-center gap-1"
                     >
                       my-team API <ExternalLink className="w-3 h-3" />
                     </a>
@@ -228,7 +228,7 @@ export default function SyncSquadModal({
                   <button
                     type="button"
                     onClick={handleCopyBookmarklet}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] text-[#00ff87] hover:border-[#00ff87]"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] text-emerald-700 hover:border-emerald-600"
                   >
                     {copiedBookmarklet ? (
                       <>
@@ -248,13 +248,13 @@ export default function SyncSquadModal({
                 value={jsonInput}
                 onChange={(e) => setJsonInput(e.target.value)}
                 placeholder='Paste JSON from fantasy.premierleague.com/api/my-team/... here'
-                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#00ff87] rounded-xl p-3 text-xs font-mono text-white placeholder-[var(--text-muted)] focus:outline-none"
+                className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-emerald-600 rounded-xl p-3 text-xs font-mono text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
               />
             </div>
           )}
 
           {error && (
-            <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2.5 text-xs text-rose-300">
+            <div className="bg-rose-50 border border-rose-500/20 rounded-xl px-3 py-2.5 text-xs text-rose-700">
               {error}
             </div>
           )}
@@ -263,7 +263,7 @@ export default function SyncSquadModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)]"
+              className="px-4 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
             >
               Cancel
             </button>
@@ -274,7 +274,7 @@ export default function SyncSquadModal({
                 loading ||
                 (tab === "screenshot" ? !imagePreview : !jsonInput.trim())
               }
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#00ff87] hover:bg-[#00e077] text-black disabled:opacity-40 flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#37003c] hover:bg-[#4e0454] text-white disabled:opacity-40 flex items-center gap-1.5"
             >
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {loading ? "Syncing..." : "Apply Pre-Deadline Squad"}

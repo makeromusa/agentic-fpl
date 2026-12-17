@@ -2,13 +2,14 @@
 
 import React from "react";
 import { Calendar, ArrowRight, CheckCircle2 } from "lucide-react";
-import { TransferPlan } from "@/lib/types";
+import { FPLPlayer, TransferPlan } from "@/lib/types";
 
 interface HorizonProps {
   plans: TransferPlan[];
+  onInspectPlayer?: (player: FPLPlayer) => void;
 }
 
-export default function HorizonPlanner({ plans }: HorizonProps) {
+export default function HorizonPlanner({ plans, onInspectPlayer }: HorizonProps) {
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-xl flex flex-col gap-5">
       {/* Header */}
@@ -44,7 +45,7 @@ export default function HorizonPlanner({ plans }: HorizonProps) {
                 </span>
               </div>
               {plan.chip_suggested && (
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 uppercase tracking-wide">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-700 border border-amber-400/25 uppercase tracking-wide">
                   {plan.chip_suggested}
                 </span>
               )}
@@ -71,16 +72,24 @@ export default function HorizonPlanner({ plans }: HorizonProps) {
                     <div key={i} className="space-y-1">
                       <div className="flex items-center justify-between gap-1.5 text-[11px]">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-rose-400 font-semibold truncate max-w-[65px]">
+                          <button
+                            type="button"
+                            onClick={() => onInspectPlayer?.(t.sell)}
+                            className="text-rose-700 hover:underline font-semibold truncate max-w-[65px]"
+                          >
                             {t.sell.web_name}
-                          </span>
+                          </button>
                           <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
-                          <span className="text-fpl-green font-bold truncate max-w-[65px]">
+                          <button
+                            type="button"
+                            onClick={() => onInspectPlayer?.(t.buy)}
+                            className="text-emerald-700 hover:underline font-bold truncate max-w-[65px]"
+                          >
                             {t.buy.web_name}
-                          </span>
+                          </button>
                         </div>
                         {t.xp_gain !== undefined && (
-                          <span className="text-[10px] font-mono text-fpl-cyan shrink-0">
+                          <span className="text-[10px] font-mono text-sky-700 shrink-0 font-semibold">
                             +{t.xp_gain.toFixed(1)} xP
                           </span>
                         )}

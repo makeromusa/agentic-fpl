@@ -8,6 +8,7 @@ import { formatCost } from "@/lib/fpl-utils";
 interface LiveMatchdayProps {
   squad: EnrichedPlayer[];
   manager?: any;
+  onInspectPlayer?: (player: EnrichedPlayer) => void;
 }
 
 interface LiveElementStats {
@@ -20,7 +21,7 @@ interface LiveElementStats {
   clean_sheets: number;
 }
 
-export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps) {
+export default function LiveMatchdayRadar({ squad, manager, onInspectPlayer }: LiveMatchdayProps) {
   const starters = squad.filter((p) => p.is_starting);
   const bench = squad.filter((p) => !p.is_starting);
 
@@ -105,13 +106,13 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-500/20 flex items-center justify-center text-emerald-700">
             <Activity className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
               Live Matchday Radar {liveEvent ? `(GW${liveEvent})` : ""}
-              <span className="flex items-center gap-1 text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 px-2 py-0.5 rounded-full font-mono">
+              <span className="flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-500/25 px-2 py-0.5 rounded-full font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 LIVE FEED
               </span>
@@ -127,7 +128,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
             <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
               Live GW Points
             </div>
-            <div className="text-xl font-bold font-mono text-[#00ff87]">
+            <div className="text-xl font-bold font-mono text-emerald-700">
               {loadingLive ? "..." : `${totalLivePoints} pts`}
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
               <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
                 Overall Rank
               </div>
-              <div className="text-sm font-bold font-mono text-amber-400">
+              <div className="text-sm font-bold font-mono text-amber-700">
                 #{manager.summary_overall_rank.toLocaleString()}
               </div>
             </div>
@@ -145,13 +146,13 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
       </div>
 
       {captainDnp && effectiveCaptain && (
-        <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3.5 flex items-center gap-3">
-          <Zap className="w-5 h-5 text-amber-400 shrink-0" />
+        <div className="bg-amber-50 border border-amber-500/25 rounded-xl p-3.5 flex items-center gap-3">
+          <Zap className="w-5 h-5 text-amber-700 shrink-0" />
           <div className="text-xs space-y-0.5">
-            <div className="font-bold text-amber-300">Captaincy Failover Activated</div>
+            <div className="font-bold text-amber-700">Captaincy Failover Activated</div>
             <div className="text-[var(--text-secondary)]">
               {captain?.web_name} marked DNP. Armband fails over to Vice-Captain{" "}
-              <strong className="text-white">{effectiveCaptain.web_name}</strong> (2x points active).
+              <strong className="text-[var(--text-primary)]">{effectiveCaptain.web_name}</strong> (2x points active).
             </div>
           </div>
         </div>
@@ -160,7 +161,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
       <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="w-4 h-4 text-[#00ff87]" />
+            <UserCheck className="w-4 h-4 text-emerald-700" />
             Auto-Sub Simulator
           </div>
           <span className="text-[11px] text-[var(--text-muted)]">
@@ -170,7 +171,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
 
         {autoSubstitutions.length === 0 ? (
           <div className="text-xs text-[var(--text-muted)] py-2 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700" />
             All 11 starters active. No auto-subs triggered.
           </div>
         ) : (
@@ -178,16 +179,16 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
             {autoSubstitutions.map((sub, i) => (
               <div
                 key={i}
-                className="bg-[var(--bg-surface)] border border-[#00ff87]/30 rounded-xl p-3 flex items-center justify-between"
+                className="bg-[var(--bg-surface)] border border-emerald-600/30 rounded-xl p-3 flex items-center justify-between"
               >
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-rose-400 font-bold line-through">
+                  <span className="text-rose-700 font-bold line-through">
                     {sub.out.web_name} (DNP)
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#00ff87]" />
-                  <span className="text-emerald-300 font-bold">{sub.in.web_name}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="text-emerald-700 font-bold">{sub.in.web_name}</span>
                 </div>
-                <div className="font-mono text-xs font-bold text-[#00ff87]">
+                <div className="font-mono text-xs font-bold text-emerald-700">
                   +{sub.pointsGained} pts
                 </div>
               </div>
@@ -198,7 +199,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
 
       {loadingLive ? (
         <div className="py-10 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-4 h-4 animate-spin text-[#00ff87]" />
+          <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
           Loading live gameweek stats...
         </div>
       ) : (
@@ -231,15 +232,19 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
                       title={isDnp ? "Mark as Playing" : "Simulate DNP (Did Not Play)"}
                       className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         isDnp
-                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
-                          : "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-white"
+                          ? "bg-rose-500/20 text-rose-700 border-rose-500/30"
+                          : "bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {isDnp ? "DNP" : `${stats?.minutes ?? 0}'`}
                     </button>
 
                     <div>
-                      <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onInspectPlayer?.(p)}
+                        className="text-xs font-bold text-[var(--text-primary)] hover:underline flex items-center gap-1.5 text-left"
+                      >
                         <span>{p.web_name}</span>
                         {isCap && (
                           <span className="bg-amber-400 text-black text-[9px] font-black px-1.5 py-0.2 rounded-full">
@@ -251,7 +256,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
                             V
                           </span>
                         )}
-                      </div>
+                      </button>
                       <div className="text-[10px] text-[var(--text-muted)] font-mono">
                         {p.team_short} · {p.now_cost ? formatCost(p.now_cost) : ""}
                       </div>
@@ -261,7 +266,7 @@ export default function LiveMatchdayRadar({ squad, manager }: LiveMatchdayProps)
                   <div className="text-right">
                     <div
                       className={`text-sm font-bold font-mono ${
-                        isDnp ? "text-rose-400 line-through" : "text-[#00ff87]"
+                        isDnp ? "text-rose-700 line-through" : "text-emerald-700"
                       }`}
                     >
                       {finalPts} pts

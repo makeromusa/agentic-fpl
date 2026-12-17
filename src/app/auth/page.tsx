@@ -43,12 +43,12 @@ export default function AuthPage() {
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#37003c] to-[#5a0063] border border-[#00ff87]/30 flex items-center justify-center">
-          <Sparkles className="w-5 h-5 text-[#00ff87]" />
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#37003c] to-[#5a0063] border border-emerald-600/30 flex items-center justify-center">
+          <Sparkles className="w-5 h-5 text-emerald-700" />
         </div>
         <div>
-          <div className="text-lg font-bold text-white tracking-tight">
-            Agentic <span className="text-[#00ff87]">FPL</span>
+          <div className="text-lg font-bold text-[var(--text-primary)] tracking-tight">
+            Agentic <span className="text-emerald-700">FPL</span>
           </div>
           <div className="text-[11px] text-[var(--text-muted)]">AI Intelligence Platform</div>
         </div>
@@ -121,7 +121,7 @@ export default function AuthPage() {
           </div>
 
           {error && (
-            <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2.5 text-xs text-rose-300">
+            <div className="bg-rose-50 border border-rose-500/20 rounded-xl px-3 py-2.5 text-xs text-rose-700">
               {error}
             </div>
           )}
@@ -129,7 +129,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#00ff87] hover:bg-[#00e077] disabled:opacity-50 text-black font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-colors"
+            className="w-full bg-[#37003c] hover:bg-[#4e0454] disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-colors"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

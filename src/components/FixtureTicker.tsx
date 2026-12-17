@@ -63,10 +63,10 @@ export default function FixtureTicker() {
 
   const getFdrBadge = (fdr: number, isHome: boolean, opp: string) => {
     let colorClass = "";
-    if (fdr <= 2) colorClass = "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
-    else if (fdr === 3) colorClass = "bg-slate-500/15 text-slate-300 border-slate-500/30";
-    else if (fdr === 4) colorClass = "bg-amber-500/15 text-amber-300 border-amber-500/30";
-    else colorClass = "bg-rose-500/15 text-rose-300 border-rose-500/30";
+    if (fdr <= 2) colorClass = "bg-emerald-50 text-emerald-700 border-emerald-500/30";
+    else if (fdr === 3) colorClass = "bg-slate-100 text-slate-700 border-slate-500/30";
+    else if (fdr === 4) colorClass = "bg-amber-50 text-amber-700 border-amber-500/30";
+    else colorClass = "bg-rose-50 text-rose-700 border-rose-500/30";
 
     return (
       <div
@@ -109,7 +109,7 @@ export default function FixtureTicker() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search club..."
-              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[#00ff87] rounded-xl pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none"
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-emerald-600 rounded-xl pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
             />
           </div>
 
@@ -129,16 +129,16 @@ export default function FixtureTicker() {
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Prime Green Runs */}
-          <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3.5 flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="bg-emerald-50 border border-emerald-500/25 rounded-xl p-3.5 flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+              <div className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
                 Target Assets (Green Fixture Waves)
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 {greenRuns.map((c, i) => (
                   <span key={c.team_id} className="inline-block mr-3">
-                    <strong>{c.short_name}</strong> (Avg FDR: <span className="font-mono text-emerald-300 font-bold">{c.average_difficulty}</span>)
+                    <strong>{c.short_name}</strong> (Avg FDR: <span className="font-mono text-emerald-700 font-bold">{c.average_difficulty}</span>)
                     {i < 2 ? " ·" : ""}
                   </span>
                 ))}
@@ -150,16 +150,16 @@ export default function FixtureTicker() {
           </div>
 
           {/* Red Trap Warning */}
-          <div className="bg-rose-500/10 border border-rose-500/25 rounded-xl p-3.5 flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+          <div className="bg-rose-50 border border-rose-500/25 rounded-xl p-3.5 flex items-start gap-3">
+            <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">
+              <div className="text-xs font-bold text-rose-700 uppercase tracking-wider">
                 Danger Traps (Red Fixture Clusters)
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
                 {redTraps.map((c, i) => (
                   <span key={c.team_id} className="inline-block mr-3">
-                    <strong>{c.short_name}</strong> (Avg FDR: <span className="font-mono text-rose-300 font-bold">{c.average_difficulty}</span>)
+                    <strong>{c.short_name}</strong> (Avg FDR: <span className="font-mono text-rose-700 font-bold">{c.average_difficulty}</span>)
                     {i < 2 ? " ·" : ""}
                   </span>
                 ))}
@@ -176,7 +176,7 @@ export default function FixtureTicker() {
       <div className="overflow-x-auto border border-[var(--border-subtle)] rounded-xl">
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-[#00ff87]" />
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-700" />
             <span className="text-xs text-[var(--text-muted)]">Compiling 5-GW fixture difficulty matrix...</span>
           </div>
         ) : (
@@ -203,9 +203,9 @@ export default function FixtureTicker() {
                     <span
                       className={`px-2 py-0.5 rounded-full text-[11px] ${
                         team.average_difficulty <= 2.8
-                          ? "bg-emerald-500/20 text-emerald-400"
+                          ? "bg-emerald-500/20 text-emerald-700"
                           : team.average_difficulty >= 3.6
-                          ? "bg-rose-500/20 text-rose-400"
+                          ? "bg-rose-500/20 text-rose-700"
                           : "bg-slate-500/20 text-slate-300"
                       }`}
                     >

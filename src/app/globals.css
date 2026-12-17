@@ -1,24 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-base: #0a0a0f;
-  --bg-surface: #12121a;
-  --bg-elevated: #1a1a26;
-  --bg-hover: #1f1f2e;
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.1);
-  --border-focus: #00ff87;
-  --text-primary: #f1f1f3;
-  --text-secondary: #9898a8;
-  --text-muted: #62627a;
-  --green: #00ff87;
+  --bg-base: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-hover: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-default: #cbd5e1;
+  --border-focus: #37003c;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --green: #059669;
   --purple: #37003c;
-  --cyan: #00d4ff;
-  --amber: #fbbf24;
+  --cyan: #0284c7;
+  --amber: #d97706;
 }
 
 @layer base {
@@ -37,38 +37,34 @@
     line-height: 1.6;
   }
 
-  /* Custom Scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--bg-surface);
+    background: var(--bg-base);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
+    background: #cbd5e1;
     border-radius: 999px;
-    transition: background 0.2s ease;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 255, 135, 0.3);
+    background: #94a3b8;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.12) var(--bg-surface);
+    scrollbar-color: #cbd5e1 var(--bg-base);
   }
 
-  /* Selection */
   ::selection {
-    background-color: var(--green);
-    color: #000;
+    background-color: #37003c;
+    color: #ffffff;
   }
 
-  /* Focus visible */
   :focus-visible {
     outline: 2px solid var(--border-focus);
     outline-offset: 2px;
@@ -77,12 +73,11 @@
 }
 
 @layer components {
-  /* Typography scale */
   .text-display {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
     font-weight: 800;
     letter-spacing: -0.03em;
-    line-height: 1.1;
+    line-height: 1.15;
   }
 
   .text-heading {
@@ -93,7 +88,7 @@
   }
 
   .text-subheading {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -113,36 +108,35 @@
   .text-label {
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--text-muted);
   }
 
-  /* Mono numbers */
   .font-mono-num {
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Card surfaces */
   .card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .card:hover {
     border-color: var(--border-default);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
   }
 
   .card-elevated {
     background-color: var(--bg-elevated);
-    border: 1px solid var(--border-default);
+    border: 1px solid var(--border-subtle);
     border-radius: 12px;
   }
 
-  /* Smooth transitions for interactive elements */
   button,
   a,
   input,
@@ -152,9 +146,8 @@
     transition-timing-function: ease;
   }
 
-  /* Input base */
   .input-base {
-    background-color: var(--bg-elevated);
+    background-color: var(--bg-surface);
     border: 1px solid var(--border-default);
     border-radius: 8px;
     color: var(--text-primary);
@@ -162,7 +155,6 @@
     font-size: 0.8125rem;
     padding: 0.5rem 0.75rem;
     width: 100%;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .input-base::placeholder {
@@ -173,17 +165,11 @@
   .input-base:focus {
     outline: none;
     border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px rgba(0, 255, 135, 0.1);
+    box-shadow: 0 0 0 3px rgba(55, 0, 60, 0.1);
   }
 
-  /* Skeleton pulse animation */
   .skeleton {
-    background: linear-gradient(
-      90deg,
-      var(--bg-elevated) 25%,
-      var(--bg-hover) 50%,
-      var(--bg-elevated) 75%
-    );
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.5s ease-in-out infinite;
     border-radius: 6px;
@@ -198,11 +184,10 @@
     }
   }
 
-  /* Green glow badge */
   .badge-green {
-    background-color: rgba(0, 255, 135, 0.1);
-    border: 1px solid rgba(0, 255, 135, 0.25);
-    color: var(--green);
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
     border-radius: 4px;
     font-size: 0.6875rem;
     font-weight: 600;
@@ -210,40 +195,36 @@
     font-family: 'JetBrains Mono', monospace;
   }
 
-  /* Cyan badge */
   .badge-cyan {
-    background-color: rgba(0, 212, 255, 0.1);
-    border: 1px solid rgba(0, 212, 255, 0.2);
-    color: var(--cyan);
+    background-color: #f0f9ff;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
     border-radius: 4px;
     font-size: 0.6875rem;
     font-weight: 600;
     padding: 0.125rem 0.375rem;
   }
 
-  /* Amber badge */
   .badge-amber {
-    background-color: rgba(251, 191, 36, 0.1);
-    border: 1px solid rgba(251, 191, 36, 0.2);
-    color: var(--amber);
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #b45309;
     border-radius: 4px;
     font-size: 0.6875rem;
     font-weight: 600;
     padding: 0.125rem 0.375rem;
   }
 
-  /* Tab underline active indicator */
   .tab-active-indicator {
     position: absolute;
     bottom: -1px;
     left: 0;
     right: 0;
     height: 2px;
-    background: var(--green);
+    background: #37003c;
     border-radius: 2px 2px 0 0;
   }
 
-  /* Stat pill */
   .stat-pill {
     display: flex;
     align-items: center;
@@ -257,31 +238,24 @@
 }
 
 @layer utilities {
-  /* Glassmorphism */
   .glass {
-    background: rgba(18, 18, 26, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
-  /* Text gradient */
   .text-gradient-green {
-    background: linear-gradient(135deg, #00ff87, #00d4ff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #059669;
   }
 
-  /* Glow effects */
   .glow-green {
-    box-shadow: 0 0 20px rgba(0, 255, 135, 0.15);
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.12);
   }
 
   .glow-green-sm {
-    box-shadow: 0 0 10px rgba(0, 255, 135, 0.1);
+    box-shadow: 0 2px 8px rgba(55, 0, 60, 0.12);
   }
 
-  /* Divider */
   .divider {
     border-color: var(--border-subtle);
   }

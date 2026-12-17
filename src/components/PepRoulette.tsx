@@ -2,10 +2,11 @@
 
 import React from "react";
 import { Activity } from "lucide-react";
-import { RotationRisk } from "@/lib/types";
+import { FPLPlayer, RotationRisk } from "@/lib/types";
 
 interface PepProps {
   risks: RotationRisk[];
+  onInspectPlayer?: (player: FPLPlayer) => void;
 }
 
 type RiskLevel = "High" | "Moderate" | "Low";
@@ -23,31 +24,31 @@ const RISK_CONFIG: Record<
 > = {
   High: {
     label: "High",
-    badge: "bg-rose-500/15 text-rose-300 border-rose-500/25",
-    dot: "bg-rose-400",
-    gauge: "bg-rose-500",
-    gaugeBg: "bg-rose-500/10",
+    badge: "bg-rose-50 text-rose-700 border-rose-200",
+    dot: "bg-rose-600",
+    gauge: "bg-rose-600",
+    gaugeBg: "bg-rose-100",
     percent: 85,
   },
   Moderate: {
     label: "Moderate",
-    badge: "bg-amber-400/15 text-amber-300 border-amber-400/25",
-    dot: "bg-amber-400",
-    gauge: "bg-amber-400",
-    gaugeBg: "bg-amber-400/10",
+    badge: "bg-amber-50 text-amber-800 border-amber-200",
+    dot: "bg-amber-600",
+    gauge: "bg-amber-500",
+    gaugeBg: "bg-amber-100",
     percent: 50,
   },
   Low: {
     label: "Low",
-    badge: "bg-fpl-green/15 text-fpl-green border-fpl-green/25",
-    dot: "bg-fpl-green",
-    gauge: "bg-fpl-green",
-    gaugeBg: "bg-fpl-green/10",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-600",
+    gauge: "bg-emerald-600",
+    gaugeBg: "bg-emerald-100",
     percent: 20,
   },
 };
 
-export default function PepRoulette({ risks }: PepProps) {
+export default function PepRoulette({ risks, onInspectPlayer }: PepProps) {
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-xl flex flex-col gap-5">
       {/* Header */}
@@ -72,9 +73,11 @@ export default function PepRoulette({ risks }: PepProps) {
           const cfg = RISK_CONFIG[level];
 
           return (
-            <div
+            <button
+              type="button"
               key={item.player.id}
-              className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col gap-3 hover:border-[var(--border-focus)] transition-colors duration-200"
+              onClick={() => onInspectPlayer?.(item.player)}
+              className="text-left bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col gap-3 hover:border-[var(--border-focus)] transition-colors duration-200"
             >
               {/* Top row: player + badge */}
               <div className="flex items-start justify-between gap-2">
@@ -124,7 +127,7 @@ export default function PepRoulette({ risks }: PepProps) {
                   ))}
                 </div>
               )}
-            </div>
+            </button>
           );
         })}
       </div>

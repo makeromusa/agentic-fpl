@@ -9,6 +9,7 @@ import { EnrichedPlayer } from "@/lib/types";
 interface RivalSpyProps {
   manager?: any;
   squad?: EnrichedPlayer[];
+  onInspectPlayer?: (player: EnrichedPlayer) => void;
 }
 
 interface EffectiveOwnershipEntry {
@@ -35,7 +36,7 @@ interface LeagueEntry {
   transfers_cost?: number;
 }
 
-export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
+export default function RivalSpy({ manager, squad = [], onInspectPlayer }: RivalSpyProps) {
   const rawLeagues = manager?.leagues || [];
 
   const privateLeagues = rawLeagues.filter(
@@ -121,7 +122,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col gap-5">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#00ff87]/10 border border-[#00ff87]/20 flex items-center justify-center text-[#00ff87]">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-600/20 flex items-center justify-center text-emerald-700">
             <Crosshair className="w-4 h-4" />
           </div>
           <div>
@@ -136,11 +137,11 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
 
         {displayLeagues.length > 0 ? (
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+            <Trophy className="w-4 h-4 text-amber-700 shrink-0" />
             <select
               value={selectedLeagueId}
               onChange={(e) => setSelectedLeagueId(e.target.value)}
-              className="flex-1 sm:flex-initial bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[#00ff87] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none transition-colors"
+              className="flex-1 sm:flex-initial bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-emerald-600 rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none transition-colors"
             >
               {displayLeagues.map((l: any) => (
                 <option key={l.id} value={l.id}>
@@ -152,10 +153,10 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
               onClick={() => selectedLeagueId && fetchStandings(selectedLeagueId)}
               disabled={standingsLoading}
               title="Refresh standings"
-              className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[#00ff87]/40 text-[var(--text-muted)] hover:text-white transition-colors disabled:opacity-50"
+              className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-emerald-600/40 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 ${standingsLoading ? "animate-spin text-[#00ff87]" : ""}`}
+                className={`w-3.5 h-3.5 ${standingsLoading ? "animate-spin text-emerald-700" : ""}`}
               />
             </button>
           </div>
@@ -172,7 +173,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
             <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
               Your Rank
             </div>
-            <div className="text-lg font-bold font-mono text-amber-400 mt-1">#{userRank}</div>
+            <div className="text-lg font-bold font-mono text-amber-700 mt-1">#{userRank}</div>
           </div>
           <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
             <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
@@ -188,7 +189,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
             </div>
             <div
               className={`text-lg font-bold font-mono mt-1 ${
-                pointGap > 0 ? "text-rose-400" : "text-[#00ff87]"
+                pointGap > 0 ? "text-rose-700" : "text-emerald-700"
               }`}
             >
               {pointGap > 0 ? `-${pointGap} pts` : "Leading"}
@@ -198,7 +199,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
             <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
               Competitors
             </div>
-            <div className="text-lg font-bold font-mono text-[#00d4ff] mt-1">
+            <div className="text-lg font-bold font-mono text-sky-700 mt-1">
               {standings.length || "-"}
             </div>
           </div>
@@ -206,8 +207,8 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
       )}
 
       {activeLeague && leaderEntry && (
-        <div className="bg-gradient-to-r from-[#20052a] to-[var(--bg-elevated)] border border-[#37003c] rounded-xl p-3.5 flex items-start gap-3">
-          <Zap className="w-4 h-4 text-[#00ff87] shrink-0 mt-0.5" />
+        <div className="bg-gradient-to-r from-purple-50 to-[var(--bg-elevated)] border border-purple-200 rounded-xl p-3.5 flex items-start gap-3">
+          <Zap className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <div className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
               <span>Game-Theory Catch-Up Analysis</span>
@@ -243,9 +244,9 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                   key={eo.player_id}
                   className={`rounded-lg p-2.5 border text-xs flex items-center justify-between ${
                     isHighThreat
-                      ? "bg-rose-500/10 border-rose-500/25"
+                      ? "bg-rose-50 border-rose-500/25"
                       : userOwns
-                      ? "bg-[#00ff87]/5 border-[#00ff87]/20"
+                      ? "bg-emerald-50/60 border-emerald-600/20"
                       : "bg-[var(--bg-surface)] border-[var(--border-subtle)]"
                   }`}
                 >
@@ -261,10 +262,10 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                     <div
                       className={`text-xs font-bold ${
                         eo.eo_percent >= 100
-                          ? "text-amber-300"
+                          ? "text-amber-700"
                           : isHighThreat
-                          ? "text-rose-400"
-                          : "text-[#00ff87]"
+                          ? "text-rose-700"
+                          : "text-emerald-700"
                       }`}
                     >
                       {eo.eo_percent}%
@@ -283,18 +284,18 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
       <div className="overflow-hidden border border-[var(--border-subtle)] rounded-xl">
         {standingsLoading ? (
           <div className="p-8 text-center flex flex-col items-center justify-center gap-2">
-            <Loader2 className="w-6 h-6 animate-spin text-[#00ff87]" />
+            <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
             <span className="text-xs text-[var(--text-muted)]">
               Analyzing live mini-league squads &amp; captaincy picks...
             </span>
           </div>
         ) : standingsError ? (
           <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-            <AlertCircle className="w-6 h-6 text-rose-400" />
+            <AlertCircle className="w-6 h-6 text-rose-700" />
             <span className="text-xs text-[var(--text-secondary)]">{standingsError}</span>
             <button
               onClick={() => selectedLeagueId && fetchStandings(selectedLeagueId)}
-              className="mt-2 text-xs bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:text-white"
+              className="mt-2 text-xs bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
             >
               Try Again
             </button>
@@ -321,7 +322,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                 {standings.slice(0, 30).map((r) => {
                   const isYou = manager?.id && r.entry === manager.id;
                   const chipLabel = r.active_chip ? (
-                    <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-purple-50 text-[#37003c] border border-purple-500/30">
                       {r.active_chip === "3xc"
                         ? "TC"
                         : r.active_chip === "bboost"
@@ -336,12 +337,12 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                     <tr
                       key={r.entry}
                       className={`transition-colors hover:bg-[var(--bg-hover)] ${
-                        isYou ? "bg-[#00ff87]/5 font-semibold" : ""
+                        isYou ? "bg-emerald-50/60 font-semibold" : ""
                       }`}
                     >
                       <td className="py-3 px-3 font-mono">
                         {r.rank === 1 ? (
-                          <span className="text-amber-400 font-bold">#1</span>
+                          <span className="text-amber-700 font-bold">#1</span>
                         ) : r.rank === 2 ? (
                           <span className="text-gray-300 font-bold">#2</span>
                         ) : r.rank === 3 ? (
@@ -354,7 +355,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                         <div className="flex items-center gap-1.5">
                           <span className="text-[var(--text-primary)]">{r.entry_name}</span>
                           {isYou && (
-                            <span className="bg-[#00ff87] text-black text-[9px] font-black px-1.5 py-0.2 rounded-full">
+                            <span className="bg-[#37003c] text-white text-[9px] font-black px-1.5 py-0.2 rounded-full">
                               YOU
                             </span>
                           )}
@@ -363,7 +364,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                       </td>
                       <td className="py-3 px-3">
                         {r.captain_name ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-amber-700">
                             <Crown className="w-3 h-3 shrink-0" />
                             <span>{r.captain_name}</span>
                           </span>
@@ -375,13 +376,13 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
                       <td className="py-3 px-3 font-mono text-right text-[var(--text-secondary)]">
                         {r.event_total ?? "-"}
                       </td>
-                      <td className="py-3 px-3 font-mono text-right font-bold text-[#00ff87]">
+                      <td className="py-3 px-3 font-mono text-right font-bold text-emerald-700">
                         {r.total}
                       </td>
                       <td className="py-3 px-3 text-center">
                         <button
                           onClick={() => handleInspectRival(r.entry)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[var(--bg-elevated)] hover:bg-[#00ff87]/15 hover:text-[#00ff87] border border-[var(--border-subtle)] hover:border-[#00ff87]/30 text-[var(--text-secondary)] transition-all"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[var(--bg-elevated)] hover:bg-emerald-50 hover:text-emerald-700 border border-[var(--border-subtle)] hover:border-emerald-600/30 text-[var(--text-secondary)] transition-all"
                         >
                           <Eye className="w-3 h-3" />
                           <span>Inspect</span>
@@ -401,6 +402,7 @@ export default function RivalSpy({ manager, squad = [] }: RivalSpyProps) {
           loading={rivalDetailLoading}
           rivalDetail={rivalDetail}
           onClose={() => setInspectingRivalId(null)}
+          onInspectPlayer={onInspectPlayer}
         />
       )}
     </div>

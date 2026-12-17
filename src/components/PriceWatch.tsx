@@ -2,29 +2,36 @@
 
 import React, { useState, useEffect } from "react";
 import { TrendingUp, TrendingDown, Clock, Zap, AlertCircle, ShieldAlert, Sparkles } from "lucide-react";
-import { PricePrediction } from "@/lib/types";
+import { FPLPlayer, PricePrediction } from "@/lib/types";
 
 interface PriceWatchProps {
   predictions: PricePrediction[];
+  onInspectPlayer?: (player: FPLPlayer) => void;
 }
 
 function PlayerRow({
   item,
   direction,
+  onClick,
 }: {
   item: PricePrediction;
   direction: "rise" | "fall";
+  onClick?: () => void;
 }) {
   const isRise = direction === "rise";
   const barColor = isRise
     ? item.threshold_reached
-      ? "bg-[#00ff87] shadow-[0_0_8px_#00ff87]"
+      ? "bg-emerald-600"
       : "bg-emerald-500"
-    : "bg-rose-500";
-  const changeColor = isRise ? "text-[#00ff87]" : "text-rose-400";
+    : "bg-rose-600";
+  const changeColor = isRise ? "text-emerald-700" : "text-rose-700";
 
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-hover)] px-2 rounded-lg transition-colors">
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full text-left flex items-center gap-3 py-2.5 border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-hover)] px-2 rounded-lg transition-colors"
+    >
       {/* Player info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
@@ -37,7 +44,7 @@ function PlayerRow({
           {item.threshold_reached && (
             <span
               title="Locked to change tonight"
-              className="ml-auto inline-flex items-center gap-0.5 text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30"
+              className="ml-auto inline-flex items-center gap-0.5 text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-700 border border-amber-400/30"
             >
               <Zap className="w-2.5 h-2.5" /> LOCKED
             </span>
@@ -62,11 +69,11 @@ function PlayerRow({
           {item.velocity_percent}% threshold
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
-export default function PriceWatch({ predictions }: PriceWatchProps) {
+export default function PriceWatch({ predictions, onInspectPlayer }: PriceWatchProps) {
   const risers = predictions.filter((p) => p.direction === "rise");
   const fallers = predictions.filter((p) => p.direction === "fall");
 
@@ -100,7 +107,7 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-[var(--border-subtle)]">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-500/20 flex items-center justify-center text-amber-700">
               <Clock className="w-4 h-4" />
             </div>
             <div>
@@ -116,19 +123,19 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
 
         {/* Countdown Badge */}
         <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl font-mono text-xs">
-          <Clock className="w-3.5 h-3.5 text-amber-400" />
+          <Clock className="w-3.5 h-3.5 text-amber-700" />
           <span className="text-[var(--text-muted)]">Changes in:</span>
-          <span className="font-bold text-amber-300">{timeLeft || "Calculating..."}</span>
+          <span className="font-bold text-amber-700">{timeLeft || "Calculating..."}</span>
         </div>
       </div>
 
       {/* Action Recommendation Banner */}
       <div className="bg-gradient-to-r from-[var(--bg-elevated)] to-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex items-start gap-3">
-        <Zap className="w-4 h-4 text-[#00ff87] shrink-0 mt-0.5" />
+        <Zap className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
         <div className="text-xs space-y-1">
-          <div className="font-bold text-white">Transfer Timing Verdict</div>
+          <div className="font-bold text-[var(--text-primary)]">Transfer Timing Verdict</div>
           <p className="text-[var(--text-muted)] leading-relaxed">
-            If your target player has reached <strong className="text-white">95%+ velocity</strong> and your bank balance is tight (£0.0m-£0.1m in reserve), make your transfer before midnight to avoid being priced out. Otherwise, wait until Friday press conferences for injury confirmations.
+            If your target player has reached <strong className="text-[var(--text-primary)]">95%+ velocity</strong> and your bank balance is tight (£0.0m-£0.1m in reserve), make your transfer before midnight to avoid being priced out. Otherwise, wait until Friday press conferences for injury confirmations.
           </p>
         </div>
       </div>
@@ -138,7 +145,7 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
         {/* Risers Column */}
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col gap-2">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-            <span className="text-xs font-bold text-[#00ff87] flex items-center gap-1.5 uppercase tracking-wider">
+            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5 uppercase tracking-wider">
               <TrendingUp className="w-3.5 h-3.5" />
               Predicted Risers Tonight ({risers.length})
             </span>
@@ -150,7 +157,12 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
               <div className="text-xs text-[var(--text-muted)] py-4 text-center">No risers nearing threshold</div>
             ) : (
               risers.map((item) => (
-                <PlayerRow key={item.player.id} item={item} direction="rise" />
+                <PlayerRow
+                  key={item.player.id}
+                  item={item}
+                  direction="rise"
+                  onClick={() => onInspectPlayer?.(item.player)}
+                />
               ))
             )}
           </div>
@@ -159,7 +171,7 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
         {/* Fallers Column */}
         <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col gap-2">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-            <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5 uppercase tracking-wider">
+            <span className="text-xs font-bold text-rose-700 flex items-center gap-1.5 uppercase tracking-wider">
               <TrendingDown className="w-3.5 h-3.5" />
               Predicted Fallers Tonight ({fallers.length})
             </span>
@@ -171,7 +183,12 @@ export default function PriceWatch({ predictions }: PriceWatchProps) {
               <div className="text-xs text-[var(--text-muted)] py-4 text-center">No fallers nearing threshold</div>
             ) : (
               fallers.map((item) => (
-                <PlayerRow key={item.player.id} item={item} direction="fall" />
+                <PlayerRow
+                  key={item.player.id}
+                  item={item}
+                  direction="fall"
+                  onClick={() => onInspectPlayer?.(item.player)}
+                />
               ))
             )}
           </div>

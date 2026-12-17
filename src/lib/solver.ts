@@ -105,6 +105,10 @@ function scoreSingleFixture(
   const xgPts = (player.expected_goals_per_90 || 0) * goalWeight;
   const xaPts = (player.expected_assists_per_90 || 0) * 3;
 
+  // Blend recent form momentum with per-90 underlying xGI
+  const formVal = parseFloat(player.form || "0") || 0;
+  const formMomentum = Math.min(1.5, Math.max(-0.5, (formVal - 4.0) * 0.18));
+
   const csBase = player.element_type <= 2 ? 4 : player.element_type === 3 ? 1 : 0;
   const xgc = player.expected_goals_conceded_per_90 || 1.3;
   const csProb = Math.exp(-xgc * (fixture.difficulty / 3));
@@ -114,13 +118,12 @@ function scoreSingleFixture(
   const penBonus = player.penalties_order === 1 ? 0.45 : 0;
   const appearancePts = 2.0;
 
-  const raw90 = appearancePts + xgPts + xaPts + csPts + ictBonus + penBonus;
-  const fdrMultiplier = 1 + (3 - fixture.difficulty) * 0.13;
+  const raw90 = appearancePts + xgPts + xaPts + csPts + ictBonus + penBonus + formMomentum;
+  const fdrMultiplier = 1 + (3 - fixture.difficulty) * 0.14;
   const venueMultiplier = fixture.isHome ? 1.07 : 0.94;
 
   let modelXp = raw90 * fdrMultiplier * venueMultiplier * minsFactor;
 
-  // Blend with official ep_next for the immediate upcoming GW when available
   if (isImmediateNextGw && player.ep_next) {
     const epNext = parseFloat(player.ep_next);
     if (!Number.isNaN(epNext) && epNext > 0) {
