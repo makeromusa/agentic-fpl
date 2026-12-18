@@ -4,13 +4,14 @@ A Fantasy Premier League analytics, transfer planning, and squad intelligence we
 
 ## Features
 
-- **Interactive Pitch & Deep Player Match-Log Modal**: Displays your active Starting XI and bench on a visual pitch with automatic formation detection, captaincy badges, and injury flags. Clicking any player across the Pitch, Rival Spy, Live Matchday, Horizon Planner, or Market Watch opens a match-by-match stats modal (`minutes`, `goals`, `assists`, `xGI`, `BPS`, `bonus`, `total_points`, and next 6 fixtures).
+- **Interactive Pitch & Deep Player Match-Log Modal**: Displays your active Starting XI and bench on a visual pitch with automatic formation detection, captaincy badges, injury flags, inline next-GW `xP`, and color-coded opponent FDR pills. Clicking any player across the Pitch, Rival Spy, Live Matchday, Horizon Planner, Market Watch, or Copilot replies opens a match-by-match stats modal (`minutes`, `goals`, `assists`, `xGI`, `BPS`, `bonus`, `total_points`, and next 6 fixtures).
+- **Responsive Dashboard Layout**: Grouped left sidebar navigation (*Squad*, *Planning*, *Market*, *Competition*) on desktop with a compact scrollable bar on mobile and tablet.
 - **Pre-Deadline Squad Sync**: Import unplayed gameweek transfers before the official FPL deadline locks via **Screenshot Import** (Gemini Vision), **FPL Session JSON / Bookmarklet** (`/api/my-team/{id}/`), or **Transfer Sandbox Save**, with `localStorage` persistence and one-click reset.
-- **5-GW Expected Points (xP) & Horizon Planner**: Projects player points over the next 5 gameweeks using `xG/90`, `xA/90`, `xGC/90`, recent form momentum, penalty duties, fixture difficulty, home/away advantage, Blank/Double GW counts, and minutes reliability to generate multi-week transfer and chip plans.
+- **5-GW Expected Points (xP) & Interactive Horizon Stepper**: Projects player points over the next 5 gameweeks using `xG/90`, `xA/90`, `xGC/90`, recent form momentum, penalty duties, fixture difficulty, home/away advantage, Blank/Double GW counts, and minutes reliability. Select any future GW card to preview the projected 15-player squad after planned transfers.
 - **Transfer Sandbox & RMT Optimizer**: Supports multi-transfer queues, `1-5` banked Free Transfers, automatic `-4` hit math, 50% selling-price budget checks, 3-players-per-club validation, 5-GW xP net delta, and a dynamic squad rating.
-- **Mini-League Rival Spy & Effective Ownership (EO)**: Loads live mini-league standings, computes Effective Ownership across the top 15 rivals (including captain multipliers), highlights high-EO threats, and inspects full rival squads.
+- **Mini-League Rival Spy, Live Scoring & Safety Score**: Computes live mini-league GW points, live totals, live rank order, League Safety Score, and Effective Ownership (EO) across the top 15 rivals (including captain multipliers), with full rival squad inspection.
 - **Live Matchday Radar**: Fetches live gameweek points, minutes played, and Bonus Points System (BPS) scores from the official FPL live feed, computes provisional `+3 / +2 / +1` bonus points per fixture, and simulates interactive DNP auto-substitutions.
-- **AI Copilot with Function Calling & Web Team News**: Uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) with live tool declarations (`search_players`, `compare_players`, `simulate_transfer`, `inspect_mini_league`, `search_team_news`) plus a rule-based fallback engine.
+- **AI Copilot with Function Calling & Web Team News**: Uses Google Gemini (`gemini-3.5-flash-lite` via `@google/genai`) with live tool declarations (`search_players`, `compare_players`, `simulate_transfer`, `inspect_mini_league`, `search_team_news`), squad-aware quick prompts, clickable player links, `localStorage` chat history, and a rule-based fallback engine.
 - **Display Name Authentication**: Quick registration and sign-in with Display Name and Password using `scrypt` hashing and signed `httpOnly` session cookies.
 
 ## Architecture
@@ -31,7 +32,7 @@ User Question
 - `GET /api/fpl/player?id={playerId}`: Fetches live `element-summary` match-by-match history and 6-GW projections for any player.
 - `POST /api/fpl/sync-squad`: Syncs pre-deadline squads from Pick Team screenshots (Gemini Vision) or FPL `my-team` session JSON and recalculates 5-GW projections.
 - `GET /api/fpl/bootstrap`: Returns the full Premier League player pool with 5-GW xP projections, price-change velocity predictions, and minutes-based rotation risks.
-- `GET /api/fpl/league?id={leagueId}`: Returns mini-league standings and Effective Ownership (EO) breakdown.
+- `GET /api/fpl/league?id={leagueId}`: Returns mini-league standings, live GW scores, League Safety Score, and Effective Ownership (EO) breakdown.
 - `GET /api/fpl/rival-team?id={rivalId}&user_id={teamId}`: Compares a rival's squad and captaincy against yours.
 - `GET /api/fpl/live?event={gw}`: Fetches live gameweek points, minutes, BPS, and provisional `+3 / +2 / +1` bonus points.
 - `GET /api/fpl/fixtures`: Returns upcoming 5-GW fixtures and FDR ratings across all 20 clubs.
