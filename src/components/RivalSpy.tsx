@@ -34,6 +34,9 @@ interface LeagueEntry {
   active_chip?: string | null;
   transfers_made?: number | null;
   transfers_cost?: number;
+  live_gw_points?: number;
+  live_total?: number;
+  live_rank?: number;
 }
 
 export default function RivalSpy({ manager, squad = [], onInspectPlayer }: RivalSpyProps) {
@@ -51,6 +54,7 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
   const [standings, setStandings] = useState<LeagueEntry[]>([]);
   const [effectiveOwnership, setEffectiveOwnership] = useState<EffectiveOwnershipEntry[]>([]);
   const [sampledManagers, setSampledManagers] = useState<number>(0);
+  const [leagueSafetyScore, setLeagueSafetyScore] = useState<number | null>(null);
   const [standingsLoading, setStandingsLoading] = useState(false);
   const [standingsError, setStandingsError] = useState<string | null>(null);
 
@@ -82,6 +86,7 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
         setStandings(data.standings || []);
         setEffectiveOwnership(data.effective_ownership || []);
         setSampledManagers(data.sampled_managers || 0);
+        setLeagueSafetyScore(data.league_safety_score ?? null);
       } else {
         setStandingsError(data.error || "Failed to load live standings");
       }
@@ -197,10 +202,10 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
           </div>
           <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl p-3">
             <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
-              Competitors
+              League Safety Score
             </div>
             <div className="text-lg font-bold font-mono text-sky-700 mt-1">
-              {standings.length || "-"}
+              {leagueSafetyScore !== null ? `${leagueSafetyScore} pts` : `${standings.length || "-"}`}
             </div>
           </div>
         </div>
@@ -333,6 +338,10 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
                     <span className="text-[var(--text-muted)]">-</span>
                   );
 
+                  const displayRank = r.live_rank ?? r.rank;
+                  const displayGwPts = r.live_gw_points ?? r.event_total;
+                  const displayTotal = r.live_total ?? r.total;
+
                   return (
                     <tr
                       key={r.entry}
@@ -341,14 +350,14 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
                       }`}
                     >
                       <td className="py-3 px-3 font-mono">
-                        {r.rank === 1 ? (
+                        {displayRank === 1 ? (
                           <span className="text-amber-700 font-bold">#1</span>
-                        ) : r.rank === 2 ? (
-                          <span className="text-gray-300 font-bold">#2</span>
-                        ) : r.rank === 3 ? (
-                          <span className="text-amber-600 font-bold">#3</span>
+                        ) : displayRank === 2 ? (
+                          <span className="text-slate-600 font-bold">#2</span>
+                        ) : displayRank === 3 ? (
+                          <span className="text-amber-700 font-bold">#3</span>
                         ) : (
-                          <span className="text-[var(--text-muted)]">#{r.rank}</span>
+                          <span className="text-[var(--text-muted)]">#{displayRank}</span>
                         )}
                       </td>
                       <td className="py-3 px-3">
@@ -374,10 +383,10 @@ export default function RivalSpy({ manager, squad = [], onInspectPlayer }: Rival
                       </td>
                       <td className="py-3 px-3 text-center">{chipLabel}</td>
                       <td className="py-3 px-3 font-mono text-right text-[var(--text-secondary)]">
-                        {r.event_total ?? "-"}
+                        {displayGwPts ?? "-"}
                       </td>
                       <td className="py-3 px-3 font-mono text-right font-bold text-emerald-700">
-                        {r.total}
+                        {displayTotal}
                       </td>
                       <td className="py-3 px-3 text-center">
                         <button

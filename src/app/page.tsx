@@ -267,7 +267,7 @@ export default function Home() {
 
       {loading && !manager && <SkeletonStatsBar />}
       {hasManager && <ManagerStatsBar manager={manager} />}
-      {hasManager && <TabBar active={activeTab} onChange={setActiveTab} />}
+      {hasManager && <TabBar active={activeTab} onChange={setActiveTab} variant="mobile" />}
 
       <main className="max-w-7xl mx-auto w-full px-4 lg:px-8 py-6 flex-1">
         {errorMessage && (
@@ -421,86 +421,95 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-7 flex flex-col gap-5">
-                {activeTab === "pitch" && (
-                  <>
-                    <Pitch
+            <div className="flex flex-col lg:flex-row gap-6 items-start">
+              <TabBar active={activeTab} onChange={setActiveTab} variant="desktop" />
+
+              <div className="flex-1 min-w-0 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="xl:col-span-7 flex flex-col gap-5">
+                  {activeTab === "pitch" && (
+                    <>
+                      <Pitch
+                        squad={squad}
+                        selectedPlayerId={selectedPlayer?.id}
+                        onSelectPlayer={(p) => setSelectedPlayer(p)}
+                      />
+                      {selectedPlayer && (
+                        <PlayerInspector
+                          player={selectedPlayer}
+                          onInspectPlayer={(p) => setDeepInspectPlayer(p)}
+                        />
+                      )}
+                    </>
+                  )}
+
+                  {activeTab === "rivals" && (
+                    <RivalSpy
+                      manager={manager}
                       squad={squad}
-                      selectedPlayerId={selectedPlayer?.id}
-                      onSelectPlayer={(p) => setSelectedPlayer(p)}
+                      onInspectPlayer={(p) => setDeepInspectPlayer(p)}
                     />
-                    {selectedPlayer && (
-                      <PlayerInspector
-                        player={selectedPlayer}
+                  )}
+                  {activeTab === "matchday" && (
+                    <LiveMatchdayRadar
+                      squad={squad}
+                      manager={manager}
+                      onInspectPlayer={(p) => setDeepInspectPlayer(p)}
+                    />
+                  )}
+                  {activeTab === "simulator" && (
+                    <TransferSimulator
+                      squad={squad}
+                      manager={manager}
+                      onApplySquad={(newSquad, newBankTenths, remainingFt) => {
+                        const updates = {
+                          last_deadline_bank: newBankTenths,
+                          free_transfers: remainingFt,
+                        };
+                        setSquad(newSquad);
+                        setManager((prev: any) => ({ ...prev, ...updates }));
+                        setPreDeadlineSource("Transfer Sandbox");
+                        localStorage.setItem(
+                          `agentic_fpl_override_${manager.id}`,
+                          JSON.stringify({
+                            squad: newSquad,
+                            horizonPlans,
+                            managerUpdates: updates,
+                            sourceLabel: "Transfer Sandbox",
+                          })
+                        );
+                        setActiveTab("pitch");
+                      }}
+                    />
+                  )}
+                  {activeTab === "fixtures" && <FixtureTicker />}
+                  {activeTab === "horizon" && (
+                    <HorizonPlanner
+                      plans={horizonPlans}
+                      squad={squad}
+                      onInspectPlayer={(p) => setDeepInspectPlayer(p)}
+                    />
+                  )}
+                  {activeTab === "market" && (
+                    <div className="space-y-5">
+                      <PriceWatch
+                        predictions={pricePredictions}
                         onInspectPlayer={(p) => setDeepInspectPlayer(p)}
                       />
-                    )}
-                  </>
-                )}
+                      <PepRoulette
+                        risks={rotationRisks}
+                        onInspectPlayer={(p) => setDeepInspectPlayer(p)}
+                      />
+                    </div>
+                  )}
+                </div>
 
-                {activeTab === "rivals" && (
-                  <RivalSpy
-                    manager={manager}
-                    squad={squad}
-                    onInspectPlayer={(p) => setDeepInspectPlayer(p)}
-                  />
-                )}
-                {activeTab === "matchday" && (
-                  <LiveMatchdayRadar
+                <div className="xl:col-span-5 sticky top-20">
+                  <CopilotChat
                     squad={squad}
                     manager={manager}
                     onInspectPlayer={(p) => setDeepInspectPlayer(p)}
                   />
-                )}
-                {activeTab === "simulator" && (
-                  <TransferSimulator
-                    squad={squad}
-                    manager={manager}
-                    onApplySquad={(newSquad, newBankTenths, remainingFt) => {
-                      const updates = {
-                        last_deadline_bank: newBankTenths,
-                        free_transfers: remainingFt,
-                      };
-                      setSquad(newSquad);
-                      setManager((prev: any) => ({ ...prev, ...updates }));
-                      setPreDeadlineSource("Transfer Sandbox");
-                      localStorage.setItem(
-                        `agentic_fpl_override_${manager.id}`,
-                        JSON.stringify({
-                          squad: newSquad,
-                          horizonPlans,
-                          managerUpdates: updates,
-                          sourceLabel: "Transfer Sandbox",
-                        })
-                      );
-                      setActiveTab("pitch");
-                    }}
-                  />
-                )}
-                {activeTab === "fixtures" && <FixtureTicker />}
-                {activeTab === "horizon" && (
-                  <HorizonPlanner
-                    plans={horizonPlans}
-                    onInspectPlayer={(p) => setDeepInspectPlayer(p)}
-                  />
-                )}
-                {activeTab === "market" && (
-                  <div className="space-y-5">
-                    <PriceWatch
-                      predictions={pricePredictions}
-                      onInspectPlayer={(p) => setDeepInspectPlayer(p)}
-                    />
-                    <PepRoulette
-                      risks={rotationRisks}
-                      onInspectPlayer={(p) => setDeepInspectPlayer(p)}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-5 sticky top-20">
-                <CopilotChat squad={squad} manager={manager} />
+                </div>
               </div>
             </div>
           </>

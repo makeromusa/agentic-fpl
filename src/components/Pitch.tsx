@@ -148,6 +148,13 @@ export default function Pitch({ squad, onSelectPlayer, selectedPlayerId }: Pitch
   );
 }
 
+function getFixturePillStyle(difficulty: number): string {
+  if (difficulty <= 2) return "bg-emerald-100 text-emerald-800 border-emerald-200";
+  if (difficulty === 3) return "bg-slate-100 text-slate-700 border-slate-200";
+  if (difficulty === 4) return "bg-amber-100 text-amber-800 border-amber-200";
+  return "bg-rose-100 text-rose-800 border-rose-200";
+}
+
 function PlayerCard({
   player,
   isBench = false,
@@ -161,6 +168,8 @@ function PlayerCard({
 }) {
   const isInjured = player.chance_of_playing_next_round !== null && player.chance_of_playing_next_round < 100;
   const cost = (player.now_cost / 10).toFixed(1);
+  const nextFix = player.upcoming_fixtures?.[0];
+  const nextXp = player.xp_next;
 
   // Clean position badges
   const posBadgeColor =
@@ -227,8 +236,19 @@ function PlayerCard({
         </div>
         <div className="bg-slate-50 px-1.5 py-0.5 flex justify-between items-center text-[10px] font-mono-num border-t border-slate-200">
           <span className="text-slate-600 text-[9px]">£{cost}m</span>
-          <span className="text-emerald-700 font-bold">{player.total_points}pts</span>
+          <span className="text-emerald-700 font-bold">
+            {nextXp !== undefined ? `${nextXp.toFixed(1)} xP` : `${player.total_points}pts`}
+          </span>
         </div>
+        {nextFix && (
+          <div
+            className={`px-1 py-0.5 text-[9px] font-mono font-semibold border-t ${getFixturePillStyle(
+              nextFix.difficulty
+            )}`}
+          >
+            {nextFix.opponent_short} ({nextFix.is_home ? "H" : "A"})
+          </div>
+        )}
       </div>
     </button>
   );

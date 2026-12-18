@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     const rawStandings = data.standings?.results || [];
 
     const playerInfoMap = new Map<number, { web_name: string; team_short: string; element_type: number }>();
-    let currentEvent = 6;
+    let currentEvent = 15;
     try {
       const bootstrap = await getFPLBootstrapData();
       currentEvent = bootstrap.currentEvent;
@@ -44,10 +44,28 @@ export async function GET(req: NextRequest) {
       console.warn("Bootstrap load error in league route:", e);
     }
 
+    // Fetch live event points so we can compute live GW scores & league safety score
+    const livePtsMap = new Map<number, number>();
+    try {
+      const liveRes = await fetch(`https://fantasy.premierleague.com/api/event/${currentEvent}/live/`, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        cache: "no-store",
+      });
+      if (liveRes.ok) {
+        const liveData = await liveRes.json();
+        for (const el of liveData.elements || []) {
+          livePtsMap.set(el.id, el.stats?.total_points ?? 0);
+        }
+      }
+    } catch {
+      // Non-fatal; fallback to official event_total
+    }
+
     const eoMultiplierSums = new Map<number, number>();
     const eoCaptainCounts = new Map<number, number>();
     const eoOwnerCounts = new Map<number, number>();
     let sampledManagers = 0;
+    let liveGwSum = 0;
 
     const enrichedStandings = await Promise.all(
       rawStandings.map(async (entry: any, index: number) => {
@@ -61,6 +79,9 @@ export async function GET(req: NextRequest) {
           if (picksRes.ok) {
             const picksData = await picksRes.json();
             const picks: any[] = picksData.picks || [];
+            const transfersCost = picksData.entry_history?.event_transfers_cost ?? 0;
+
+            let liveGwGross = 0;
             if (picks.length > 0) {
               sampledManagers += 1;
               for (const pick of picks) {
@@ -70,6 +91,7 @@ export async function GET(req: NextRequest) {
                     pick.element,
                     (eoMultiplierSums.get(pick.element) ?? 0) + pick.multiplier
                   );
+                  liveGwGross += (livePtsMap.get(pick.element) ?? 0) * pick.multiplier;
                 }
                 if (pick.is_captain) {
                   eoCaptainCounts.set(pick.element, (eoCaptainCounts.get(pick.element) ?? 0) + 1);
@@ -77,14 +99,24 @@ export async function GET(req: NextRequest) {
               }
             }
 
+            const liveGwNet = livePtsMap.size > 0 ? liveGwGross - transfersCost : entry.event_total;
+            liveGwSum += liveGwNet;
+
             const capPick = picks.find((p: any) => p.is_captain);
             const capName = capPick ? playerInfoMap.get(capPick.element)?.web_name || "Unknown" : null;
+            const liveTotal =
+              livePtsMap.size > 0
+                ? (entry.total ?? 0) - (entry.event_total ?? 0) + liveGwNet
+                : entry.total;
+
             return {
               ...entry,
               captain_name: capName,
               active_chip: picksData.active_chip || null,
               transfers_made: picksData.entry_history?.event_transfers ?? null,
-              transfers_cost: picksData.entry_history?.event_transfers_cost ?? 0,
+              transfers_cost: transfersCost,
+              live_gw_points: liveGwNet,
+              live_total: liveTotal,
             };
           }
         } catch {
@@ -93,6 +125,21 @@ export async function GET(req: NextRequest) {
         return entry;
       })
     );
+
+    // Compute live rank among sampled managers
+    const sortedForLiveRank = [...enrichedStandings].sort(
+      (a, b) => (b.live_total ?? b.total ?? 0) - (a.live_total ?? a.total ?? 0)
+    );
+    const liveRankByEntry = new Map<number, number>();
+    sortedForLiveRank.forEach((e, i) => liveRankByEntry.set(e.entry, i + 1));
+
+    const finalStandings = enrichedStandings.map((e) => ({
+      ...e,
+      live_rank: liveRankByEntry.get(e.entry) ?? e.rank,
+    }));
+
+    const leagueSafetyScore =
+      sampledManagers > 0 ? Math.round(liveGwSum / sampledManagers) : null;
 
     const effectiveOwnership =
       sampledManagers > 0
@@ -114,15 +161,17 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      current_event: currentEvent,
       league: {
         id: data.league?.id,
         name: data.league?.name,
         created: data.league?.created,
         admin_entry: data.league?.admin_entry,
       },
-      standings: enrichedStandings,
+      standings: finalStandings,
       effective_ownership: effectiveOwnership,
       sampled_managers: sampledManagers,
+      league_safety_score: leagueSafetyScore,
       has_next: data.standings?.has_next || false,
     });
   } catch (err: any) {
